@@ -1,0 +1,7 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {sma,rsi,backtest,template,evaluate} from './index.js';
+test('indicator warmup and neutral flat RSI',()=>{assert.equal(sma([1,2],3),null);assert.equal(rsi(Array(15).fill(10)),50);assert.equal(rsi(Array.from({length:16},(_,i)=>i+1)),100)});
+test('unknown indicator cannot satisfy condition',()=>assert.equal(evaluate({field:'rsi',op:'lt',value:30},{rsi:null}).passed,false));
+const candles=Array.from({length:40},(_,i)=>[i*300,100+i,102+i,99+i,101+i,1000]);
+test('signals fill only on next candle and charge fees',()=>{const s={...template,entry:{field:'openPositions',op:'eq',value:0},exit:{field:'price',op:'gt',value:10000}};const r=backtest(s,candles);assert.equal(r.fills[0].time,300);assert.equal(r.fills[0].price,101*1.005);assert.equal(r.fills.length,1);assert.ok(r.summary.cash<9900)});
+test('duplicate candles rejected',()=>assert.throws(()=>backtest(template,[...candles,candles[0]]),/duplicate/));
+test('future data does not change earlier decisions',()=>{const a=backtest(template,candles);const b=backtest(template,candles.slice(0,30));assert.deepEqual(a.decisions.slice(0,30),b.decisions)});

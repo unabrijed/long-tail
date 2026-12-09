@@ -1,0 +1,21 @@
+{
+  "name": "tailsmith",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w @tailsmith/web",
+    "api": "npm run dev -w @tailsmith/api",
+    "worker": "npm run worker -w @tailsmith/api",
+    "build": "npm run build -w @tailsmith/web",
+    "test": "node --test packages/core/src/*.test.js apps/api/src/*.test.js",
+    "migrate": "npm run migrate -w @tailsmith/api",
+    "mcp": "node packages/mcp/src/index.js"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

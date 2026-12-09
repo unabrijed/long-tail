@@ -1,0 +1,10 @@
+{
+  "name": "@tailsmith/mcp",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.25.0",
+    "zod": "^4.6.7"
+  }
+}

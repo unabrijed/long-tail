@@ -1,0 +1,17 @@
+{
+  "name": "@tailsmith/api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --env-file-if-exists=../../.env src/server.js",
+    "start": "node src/server.js",
+    "worker": "node --env-file-if-exists=../../.env src/worker.js",
+    "migrate": "node --env-file-if-exists=../../.env src/migrate.js"
+  },
+  "dependencies": {
+    "fastify": "^5.0.0",
+    "@fastify/cors": "^11.0.0",
+    "pg": "^8.16.0",
+    "@tailsmith/core": "*"
+  }
+}
