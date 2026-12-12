@@ -13,7 +13,8 @@
     "build": "npm run build -w @tailsmith/web",
     "test": "node --test packages/core/src/*.test.js apps/api/src/*.test.js",
     "migrate": "npm run migrate -w @tailsmith/api",
-    "mcp": "node packages/mcp/src/index.js"
+    "mcp": "node packages/mcp/src/index.js",
+    "start": "node scripts/start.mjs"
   },
   "engines": {
     "node": ">=22"

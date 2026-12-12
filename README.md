@@ -32,10 +32,16 @@ Bot state and decision insertion commit atomically under a PostgreSQL row lock. 
 
 ## Hosting
 
-Vercel: use `apps/web` as root, set `NEXT_PUBLIC_API_URL` to the Railway API URL, and enable Web Analytics in the dashboard. The Analytics component is installed.
+Testing preview: https://tailsmith.vercel.app (Vercel authentication required). API: https://tailsmith-api-production.up.railway.app. The current UI is the strategy workbench; the Origami-style terminal is still pending. Web Analytics is enabled.
 
-Railway: use Railpack (no local container tools). Provision Postgres. API start: `npm start --workspace @tailsmith/api`. Worker start override: `npm run worker --workspace @tailsmith/api`. Both need `DATABASE_URL` referencing the Railway private Postgres URL and `COINGECKO_API_KEY`; API also needs `API_TOKEN` and exact `WEB_ORIGIN`. Run migrations before the API. `/health` reports database connectivity and worker heartbeat.
+Vercel uses `apps/web` as root, `cd ../.. && npm ci` to install, and `npm run build` to build. `NEXT_PUBLIC_API_URL` points to the Railway API. Git production branch: `sacred`.
+
+Railway hosts the API, worker, and Postgres with Railpack; no local Docker is required. Both services run `npm start`: set `TAILSMITH_SERVICE=api` for API (migrations run at startup), and `TAILSMITH_SERVICE=worker` for the worker. Both need `DATABASE_URL` referencing the Railway private Postgres URL, `COINGECKO_API_KEY`, inline `DATABASE_SSL_CA`, and `DATABASE_SSL_SERVERNAME=postgres.railway.internal`; API also needs `API_TOKEN` and `WEB_ORIGIN=https://tailsmith.vercel.app`. `/health` reports database connectivity and worker heartbeat.
+
+To test: sign into the protected Vercel preview, load a Solana pool in Studio, and run the historical test. In Bots, enter the `API_TOKEN` from your private local `.env`, create a paper bot, then start it. Stop it when finished. Tokens remain in memory and must be entered again after reload. No real wallet trades are enabled.
+
+Deployment verification: all 11 tests passed against the dedicated hosted test database; live health, authentication, CORS, and CoinGecko candle retrieval passed. Automated full-browser QA and live paper-fill verification remain pending.
 
 ## Remaining scope
 
-Wallet sign-in, signed swaps, visual condition builder, additional indicators/templates, market discovery, independent historical-run persistence, executable paper quotes, browser QA, and production deployment remain. The app is not yet submission-ready.
+Wallet sign-in, signed swaps, visual condition builder, additional indicators/templates, market discovery, independent historical-run persistence, executable paper quotes, browser QA, and Origami terminal parity remain. The app is not yet submission-ready.

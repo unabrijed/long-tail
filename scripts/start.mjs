@@ -1,0 +1,1 @@
+if(process.env.TAILSMITH_SERVICE==='worker'){await import('../apps/api/src/worker.js')}else{const {migrate}=await import('../apps/api/src/store.js');await migrate();await import('../apps/api/src/server.js')}
