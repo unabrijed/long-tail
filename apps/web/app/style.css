@@ -308,6 +308,12 @@ button[aria-busy=true]{opacity:1;cursor:progress;color:var(--accent)}
 .halo:before{border:1px solid #9cdeb22e;box-shadow:0 0 0 9px #9cdeb206,0 0 52px #9cdeb215}
 .halo:after{background:conic-gradient(transparent 64%,var(--accent));mask:radial-gradient(closest-side,transparent calc(100% - 2px),black calc(100% - 1px))}
 .skeleton{display:block;max-width:100%;background:#303a33;border-radius:4px}
+.pendingPrice{display:grid;align-content:center;gap:8px;min-height:43px}
+.pendingPlot{isolation:isolate;display:grid;place-items:center}
+.pendingPlot:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(#2a302b 1px,transparent 1px) center / 100% 16.66%,linear-gradient(90deg,#2a302b 1px,transparent 1px) center / 112px 100%;mask-image:radial-gradient(ellipse 40% 70%,transparent 8%,#000 95%)}
+.equity.pendingPlot:before{background-size:100% 50%,112px 100%;mask-image:linear-gradient(transparent,#000,transparent)}
+.results[aria-busy=true] .model{min-height:45px}
+.results[aria-busy=true] strong{display:flex;align-items:center;min-height:1.45em}
 .pendingChoice{margin-right:37px;align-items:center;min-height:62px}
 .pendingChoice>.skeleton{justify-self:end}
 .pendingChoice .identity>span:last-child{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;min-width:0}
@@ -325,9 +331,14 @@ button[aria-busy=true]{opacity:1;cursor:progress;color:var(--accent)}
 .empty strong{font-size:15px;color:var(--text)}
 @media(max-width:700px){
  .keyHint,.picker kbd{display:none}
+ .pendingPrice .skeleton{max-width:63px}
  .pendingChoice{min-height:60px}
  .marketChoice small .loading{gap:5px}
  .marketChoice small .pulse{display:none}
+}
+@media(max-width:480px){
+ .toolbar .loading{gap:4px}
+ .toolbar .pulse{display:none}
 }
 @media(prefers-reduced-motion:no-preference){
  .shimmer{background:linear-gradient(100deg,currentColor 35%,#ffffff 50%,currentColor 65%) 100% center / 280% 100%;background-clip:text;-webkit-text-fill-color:transparent;animation:shine 1.9s linear infinite}

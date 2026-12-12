@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { periods } from '@tailsmith/core';
 import { MarketInfo, TokenIcon, price, amount } from './pool-picker';
+import { Loading, Skeleton } from './loaders';
 
 const timeLabel = (t) => new Date(t * 1000).toISOString().slice(11, 16);
 const stamp = (t) => new Date(t * 1000).toISOString().slice(5, 16).replace('T', ' ');
@@ -133,7 +134,7 @@ function Plot({ bars, interval, line }) {
 
 export function MarketChart({ market, choose, reload, busy, interval, change, bars }) {
   const [line, setLine] = useState(false);
-  const { candles } = market;
+  const { candles = [] } = market;
   const last = candles.at(-1);
   const day = candles.find((c) => c[0] === last[0] - 86400);
   const pct = day ? (last[4] / day[4] - 1) * 100 : null;
@@ -148,25 +149,32 @@ export function MarketChart({ market, choose, reload, busy, interval, change, ba
           </span>
           <ChevronDown />
         </button>
-        <div className="lastPrice">
-          <strong>${price(last[4])}</strong>
-          {day && (
-            <small style={{ color: color(pct >= 0) }}>
-              {pct >= 0 ? '+' : ''}
-              {pct.toFixed(2)}% <span>24h</span>
-            </small>
-          )}
-        </div>
-        {market.volume24hUsd != null && (
-          <div className="metric">
-            <small>24h volume</small>
-            {amount(market.volume24hUsd)}
+        {last ? (
+          <div className="lastPrice">
+            <strong>${price(last[4])}</strong>
+            {day && (
+              <small style={{ color: color(pct >= 0) }}>
+                {pct >= 0 ? '+' : ''}
+                {pct.toFixed(2)}% <span>24h</span>
+              </small>
+            )}
+          </div>
+        ) : (
+          <div className="lastPrice pendingPrice">
+            <Skeleton width={78} height={17} />
+            <Skeleton width={54} />
           </div>
         )}
-        {market.liquidityUsd != null && (
+        {(!last || market.volume24hUsd != null) && (
+          <div className="metric">
+            <small>24h volume</small>
+            {last ? amount(market.volume24hUsd) : <Skeleton width={58} height={14} />}
+          </div>
+        )}
+        {(!last || market.liquidityUsd != null) && (
           <div className="metric">
             <small>Liquidity</small>
-            {amount(market.liquidityUsd)}
+            {last ? amount(market.liquidityUsd) : <Skeleton width={54} height={14} />}
           </div>
         )}
         <MarketInfo market={market} />
@@ -189,12 +197,30 @@ export function MarketChart({ market, choose, reload, busy, interval, change, ba
         <button title="Line chart" aria-label="Line chart" aria-pressed={line} onClick={() => setLine(true)}>
           <ChartLine />
         </button>
-        <small>{timeLabel(last[0] + 300)} UTC</small>
-        <button disabled={busy} title="Refresh market" aria-label="Refresh market" onClick={reload}>
+        <small>
+          {!last ? (
+            <Skeleton width={56} />
+          ) : busy ? (
+            <Loading>Updating</Loading>
+          ) : (
+            timeLabel(last[0] + 300) + ' UTC'
+          )}
+        </small>
+        <button
+          disabled={busy}
+          aria-busy={busy}
+          title="Refresh market"
+          aria-label="Refresh market"
+          onClick={reload}
+        >
           <RefreshCw />
         </button>
       </div>
-      {bars.length ? (
+      {!last ? (
+        <div className="plot pendingPlot">
+          <Loading emblem>Loading price history</Loading>
+        </div>
+      ) : bars.length ? (
         <Plot interval={interval} bars={bars} line={line} />
       ) : (
         <p className="empty">No complete {interval} candles yet. Try a shorter interval.</p>
@@ -236,23 +262,40 @@ function Equity({ result }) {
   );
 }
 
-export function Results({ result, inspect, count, interval, label, connect }) {
+export function Results({ result, inspect, count, interval, label, connect, pending }) {
   const [tab, set] = useState('Performance');
   const summary = result?.summary;
   return (
-    <section className="panel results">
+    <section className="panel results" aria-busy={pending}>
       <div className="tabs">
         <button aria-pressed={tab === 'Performance'} onClick={() => set('Performance')}>
           <ChartSpline /> Performance
         </button>
-        <button aria-pressed={tab === 'Fills'} onClick={() => set('Fills')}>
+        <button disabled={pending} aria-pressed={tab === 'Fills'} onClick={() => set('Fills')}>
           Fills {result?.fills.length ?? ''}
         </button>
         <button disabled={!result} onClick={inspect}>
           Decisions <ArrowRight />
         </button>
       </div>
-      {!result ? (
+      {pending ? (
+        <>
+          <div className="stats" aria-hidden="true">
+            {['Net P&L', 'Max drawdown', 'Closed trades', 'Final equity'].map((title) => (
+              <div key={title}>
+                <small>{title}</small>
+                <strong>
+                  <Skeleton width={72} height={18} />
+                </strong>
+              </div>
+            ))}
+          </div>
+          <div className="equity pendingPlot" />
+          <div className="model">
+            <Skeleton width="56%" />
+          </div>
+        </>
+      ) : !result ? (
         <div className="empty">
           <Activity />
           {!label

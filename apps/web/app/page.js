@@ -235,9 +235,9 @@ export default function Page() {
               </div>
             )}
             <div className="studio">
-              {market ? (
+              {market || (loading && !search) ? (
                 <MarketChart
-                  market={market}
+                  market={market || defaultMarket}
                   bars={bars}
                   interval={interval}
                   change={(value) => {
@@ -245,13 +245,13 @@ export default function Page() {
                     newRun(0);
                   }}
                   choose={choose}
-                  busy={!!loading}
+                  busy={!!loading && !search}
                   reload={() => load(market)}
                 />
               ) : (
                 <div className="panel chart empty">
                   <ChartCandlestick />
-                  <h2>{loading ? 'Loading SOL / USDC…' : 'Select a market'}</h2>
+                  <h2>Select a market</h2>
                   <button className="outline" onClick={choose}>
                     <Search />
                     Search ticker
@@ -271,6 +271,7 @@ export default function Page() {
                 <Results
                   key={JSON.stringify([runId, market?.address, interval])}
                   result={result}
+                  pending={!market && !!loading && !search}
                   count={bars.length}
                   interval={interval}
                   label={label}
