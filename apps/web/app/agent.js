@@ -1,11 +1,10 @@
 'use client';
 
 import { useState } from 'react';
-import { ArrowLeft, ChevronDown, Check, Copy, Plug, ShieldCheck } from 'lucide-react';
-import { validate } from '@tailsmith/core';
+import { ArrowLeft, Check, Copy, Plug, ShieldCheck, KeyRound, RefreshCw } from 'lucide-react';
 import { apiBase, requireApi } from './api-url';
-import { KeyInput, useApi } from './workspace';
-import { TokenIcon } from './pool-picker';
+import { KeyInput, useApi, StudioChoices, readStrategy } from './workspace';
+import { ActionButton } from './loaders';
 
 function CopyValue({ value, label }) {
   const [status, setStatus] = useState('');
@@ -54,21 +53,34 @@ function Configuration() {
           ))}
         </div>
       </div>
-      <p>
-        Set <code>BONSAI_AGENT_TOKEN</code> in your client’s environment using the issued agent token. Add
-        this to <code>{client === 'Codex' ? '~/.codex/config.toml' : '.mcp.json'}</code> and restart the
-        client.
-      </p>
-      <pre>{config}</pre>
-      <div className="row">
-        <CopyValue key={client} value={config} label="Copy configuration" />
-        <CopyValue value={url} label="Copy URL" />
-      </div>
-      <p>
-        Ask your agent to call <code>get_context</code> to confirm access. Use <code>search_markets</code> for
-        tickers and <code>backtest_strategy</code> for simulations. With both selections bound, the backtest
-        needs no arguments.
-      </p>
+      <ol className="setup">
+        <li>
+          <h3>Set the environment variable</h3>
+          <p>
+            Set <code>BONSAI_AGENT_TOKEN</code> to your issued agent token in {client}’s environment.
+          </p>
+        </li>
+        <li>
+          <h3>Configure {client}</h3>
+          <p>
+            Add this to <code>{client === 'Codex' ? '~/.codex/config.toml' : '.mcp.json'}</code> and restart
+            the client.
+          </p>
+          <pre>{config}</pre>
+          <div className="row">
+            <CopyValue key={client} value={config} label="Copy configuration" />
+            <CopyValue value={url} label="Copy URL" />
+          </div>
+        </li>
+        <li>
+          <h3>Check agent access</h3>
+          <p>
+            Ask your agent to call <code>get_context</code>. Use <code>search_markets</code> for tickers and{' '}
+            <code>backtest_strategy</code> for simulations. If you selected both a market and a strategy, the
+            backtest needs no arguments.
+          </p>
+        </li>
+      </ol>
     </section>
   );
 }
@@ -80,7 +92,7 @@ function describe(target) {
     .join(' · ');
 }
 
-async function testConnection(token) {
+async function testConnection(token, onInitialized) {
   async function rpc(id, method, params) {
     const response = await fetch(requireApi() + '/mcp', {
       method: 'POST',
@@ -102,42 +114,29 @@ async function testConnection(token) {
     clientInfo: { name: 'Bonsai Studio', version: '1' },
     capabilities: {},
   });
+  onInitialized();
   const result = await rpc(2, 'tools/call', { name: 'get_context', arguments: {} });
   return JSON.parse(result.content[0].text);
 }
 
 export function AgentConsole({ market, source, interval, choose, edit }) {
-  const { token, setToken, error, setError, api } = useApi();
+  const { token, setToken, error, setError, api, act, busy } = useApi();
   const [tokens, setTokens] = useState(null);
   const [issued, setIssued] = useState(null);
   const [verified, setVerified] = useState('');
-  const [busy, setBusy] = useState(false);
+  const [initialized, setInitialized] = useState(false);
   const [name, setName] = useState('My agent');
   const [binding, setBinding] = useState('both');
   const [manage, setManage] = useState(false);
   const bindMarket = binding !== 'strategy';
   const bindStrategy = binding !== 'market';
-  let strategy;
-  try {
-    strategy = validate(JSON.parse(source));
-  } catch {}
+  const strategy = readStrategy(source);
   const ready = (!bindMarket || market) && (!bindStrategy || strategy);
   const target = {
     ...(bindMarket && market ? { pool: market.address, market: market.name + ' · ' + market.dex } : {}),
     ...(bindStrategy ? { strategy } : {}),
     timeframe: interval,
   };
-  async function act(fn) {
-    setError('');
-    setBusy(true);
-    try {
-      await fn();
-    } catch (e) {
-      setError(e.message);
-    } finally {
-      setBusy(false);
-    }
-  }
   async function refresh() {
     setTokens(await api('/v1/tokens'));
   }
@@ -173,72 +172,78 @@ export function AgentConsole({ market, source, interval, choose, edit }) {
             <code className="tokenValue">{issued.token}</code>
             <div className="panelFoot">
               <CopyValue value={issued.token} label="Copy token" />
-              <button
+              <ActionButton
                 className="primary"
-                disabled={busy}
+                disabled={!!busy}
+                pending={busy === 'test' && (initialized ? 'Checking access' : 'Connecting')}
                 onClick={() =>
-                  act(async () => {
+                  act('test', async () => {
+                    setInitialized(false);
                     setVerified('');
-                    const context = await testConnection(issued.token);
+                    const context = await testConnection(issued.token, () => setInitialized(true));
                     setVerified('MCP connected · ' + describe(context.target));
                   })
                 }
               >
-                Test connection
-              </button>
+                <Plug /> Test connection
+              </ActionButton>
             </div>
             {verified && (
-              <p className="up" role="status">
-                {verified}
+              <p className="up verified" role="status">
+                <Check /> {verified}
               </p>
             )}
-            <button onClick={dismiss} disabled={busy}>
+            <button onClick={dismiss} disabled={!!busy}>
               Done
             </button>
           </div>
         ) : (
           <>
-            <p>
-              Choose what this agent can backtest and which paper bots it can see. Each credential keeps a
-              snapshot of your selections.
-            </p>
+            <p>Choose what this agent can backtest and which paper bots it can see.</p>
             <label>
               Limit access to
-              <select value={binding} onChange={(e) => setBinding(e.target.value)}>
+              <select disabled={!!busy} value={binding} onChange={(e) => setBinding(e.target.value)}>
                 <option value="both">This market and strategy</option>
                 <option value="market">This market, any strategy</option>
                 <option value="strategy">This strategy, any market</option>
               </select>
             </label>
-            {bindMarket && (
-              <button className="agentChoice" onClick={choose}>
-                <TokenIcon name={market?.name || 'SOL'} />
-                {market ? market.name + ' · ' + market.dex : 'Select market'}
-                <ChevronDown />
-              </button>
-            )}
-            {bindStrategy && (
-              <button className="agentChoice" onClick={edit}>
-                {strategy?.name || 'Fix the strategy in Studio'}
-                <span>Edit in Studio</span>
-              </button>
-            )}
+            <StudioChoices
+              market={market}
+              strategy={strategy}
+              choose={choose}
+              edit={edit}
+              busy={busy}
+              bindMarket={bindMarket}
+              bindStrategy={bindStrategy}
+            />
             <p>
-              {interval} backtests by default. New strategy edits require a new credential when the strategy
-              is bound.
+              Backtests default to {interval}.{' '}
+              {bindStrategy && 'Issue a new token to include later strategy edits.'}
             </p>
             <label>
               Agent name
-              <input value={name} maxLength={64} onChange={(e) => setName(e.target.value)} />
+              <input
+                value={name}
+                readOnly={!!busy}
+                maxLength={64}
+                onChange={(e) => setName(e.target.value)}
+              />
             </label>
             <label className="check">
-              <input type="checkbox" checked={manage} onChange={(e) => setManage(e.target.checked)} />
+              <input
+                type="checkbox"
+                checked={manage}
+                disabled={!!busy}
+                onChange={(e) => setManage(e.target.checked)}
+              />
               Allow creating and controlling 5m paper bots
             </label>
           </>
         )}
         <KeyInput
           token={token}
+          busy={busy}
           setToken={(value) => {
             setToken(value);
             setTokens(null);
@@ -247,17 +252,22 @@ export function AgentConsole({ market, source, interval, choose, edit }) {
         />
         <p>Use your operator API token here. Only share the issued agent token with your client.</p>
         <div className="panelFoot">
-          <button disabled={busy || !token.trim()} onClick={() => act(refresh)}>
-            Refresh credentials
-          </button>
+          <ActionButton
+            disabled={!!busy || !token.trim()}
+            pending={(busy === 'refresh' || (busy === 'issue' && issued)) && 'Refreshing'}
+            onClick={() => act('refresh', refresh)}
+          >
+            <RefreshCw /> Refresh credentials
+          </ActionButton>
           {!issued && (
-            <button
+            <ActionButton
               className="primary"
-              disabled={busy || !token.trim() || !name.trim() || !ready}
-              onClick={() => act(issue)}
+              pending={busy === 'issue' && 'Issuing token'}
+              disabled={!!busy || !token.trim() || !name.trim() || !ready}
+              onClick={() => act('issue', issue)}
             >
-              Issue agent token
-            </button>
+              <KeyRound /> Issue agent token
+            </ActionButton>
           )}
         </div>
         {error && <p role="alert">{error}</p>}
@@ -276,10 +286,11 @@ export function AgentConsole({ market, source, interval, choose, edit }) {
                   {t.scopes.includes('bots:control') ? 'Bot control' : 'Read and backtest'}
                 </p>
               </div>
-              <button
-                disabled={busy || !!t.revoked_at}
+              <ActionButton
+                disabled={!!busy || !!t.revoked_at}
+                pending={busy === 'revoke' + t.id && 'Revoking'}
                 onClick={() =>
-                  act(async () => {
+                  act('revoke' + t.id, async () => {
                     await api('/v1/tokens/' + t.id, 'DELETE');
                     if (t.id === issued?.id) dismiss();
                     await refresh();
@@ -287,7 +298,7 @@ export function AgentConsole({ market, source, interval, choose, edit }) {
                 }
               >
                 {t.revoked_at ? 'Revoked' : 'Revoke'}
-              </button>
+              </ActionButton>
             </div>
           ))}
         </section>

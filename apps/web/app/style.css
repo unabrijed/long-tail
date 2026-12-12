@@ -338,6 +338,15 @@ button[aria-busy=true]{opacity:1;cursor:progress;color:var(--accent)}
 .botRow>div+div{margin-top:12px}
 .botRow:last-child{border:0}
 .botRow button[aria-busy=true]{background:var(--soft)}
+.setup{list-style:none;counter-reset:step;margin:0;padding:0}
+.setup li{position:relative;padding:2px 0 12px 34px;counter-increment:step}
+.setup li:last-child{padding-bottom:0}
+.setup li:before{content:counter(step);position:absolute;left:0;top:0;display:grid;place-items:center;width:23px;height:23px;background:var(--soft);color:var(--accent);border-radius:50%;font-size:12px;font-weight:600}
+.setup li:not(:last-child):after{content:"";position:absolute;top:29px;bottom:6px;left:11px;width:1px;background:var(--edge)}
+.setup pre{line-height:1.65;border:1px solid var(--edge);white-space:pre-wrap;overflow-wrap:anywhere}
+.workspace .setup .row{margin:-5px 0 10px;justify-content:flex-start}
+.setup button{font-size:12px;padding:6px 8px;background:var(--surface)}
+.workspace .setup p{margin:5px 0 10px}
 .agentChoice{justify-content:flex-start;background:var(--field)}
 .agentChoice .token,.agentChoice>.lucide:first-child{width:24px;height:24px}
 .agentChoice .sol{gap:1px}
@@ -357,6 +366,8 @@ button[aria-busy=true]{opacity:1;cursor:progress;color:var(--accent)}
 }
 @media(max-width:480px){
  .panelFoot button{flex:1 1 100%}
+ .setup button{padding:6px;font-size:11px}
+ .setup .row{gap:5px}
  .toolbar .loading{gap:4px}
  .toolbar .pulse{display:none}
 }
