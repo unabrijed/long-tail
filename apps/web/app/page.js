@@ -186,7 +186,7 @@ export default function Page() {
     }
     window.addEventListener('keydown', shortcut);
     return () => window.removeEventListener('keydown', shortcut);
-  }, [tab]);
+  }, [tab, market]);
 
   async function load(pool, first = false) {
     controller.current?.abort();

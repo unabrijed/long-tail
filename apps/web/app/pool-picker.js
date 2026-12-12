@@ -1,8 +1,9 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
-import { Check, Copy, Search, Info, ArrowUpRight, X, ChevronRight } from 'lucide-react';
+import { Check, Copy, Search, SearchX, Compass, Info, ArrowUpRight, X, ChevronRight } from 'lucide-react';
 import { requireApi } from './api-url';
+import { Loading, Skeleton } from './loaders';
 
 const money = new Intl.NumberFormat('en-US', {
   style: 'currency',
@@ -132,6 +133,46 @@ export function MarketInfo({ market }) {
   );
 }
 
+function MarketLabels({ query, pending }) {
+  return (
+    <div className="marketRow labels">
+      <span>{query ? 'Market' : pending ? <Loading>Finding markets</Loading> : 'Top markets'}</span>
+      <span>Liquidity</span>
+      <span>24h volume</span>
+    </div>
+  );
+}
+
+function PendingMarkets({ query }) {
+  return (
+    <>
+      {query && (
+        <p className="match">
+          <Loading>Finding markets</Loading>
+        </p>
+      )}
+      <MarketLabels query={query} pending />
+      <div aria-hidden="true">
+        {[94, 76, 102, 86, 78, 96, 74, 90, 88, 72].map((width) => (
+          <div className="marketRow" key={width}>
+            <div className="marketChoice pendingChoice">
+              <span className="identity">
+                <span className="token skeleton" />
+                <span>
+                  <Skeleton width={width} height={12} />
+                  <Skeleton width={width / 2} />
+                </span>
+              </span>
+              <Skeleton width={56} />
+              <Skeleton width={60} />
+            </div>
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}
+
 function singleToken(result) {
   return (
     result?.ticker &&
@@ -160,7 +201,7 @@ export function PoolPicker({ load, loading, loadError, clearError, close }) {
           if (!controller.signal.aborted) setError(e.message);
         }
       },
-      query ? 250 : 0
+      query ? 250 : 0,
     );
     return () => {
       clearTimeout(timer);
@@ -178,7 +219,18 @@ export function PoolPicker({ load, loading, loadError, clearError, close }) {
     setText(value);
   }
   function submit(event) {
-    if (event.key !== 'Enter' || event.nativeEvent.isComposing || event.repeat || !query || error) return;
+    if (event.nativeEvent.isComposing || loading) return;
+    if (event.key === 'Escape' && close) {
+      event.preventDefault();
+      close();
+      return;
+    }
+    if (event.key === 'ArrowDown' && result?.pools.length) {
+      event.preventDefault();
+      event.currentTarget.closest('.picker').querySelector('.marketChoice')?.focus();
+      return;
+    }
+    if (event.key !== 'Enter' || event.repeat || !query || error) return;
     event.preventDefault();
     if (!result) enterPending.current = true;
     else if (singleToken(result)) load(result.pools[0]);
@@ -194,7 +246,10 @@ export function PoolPicker({ load, loading, loadError, clearError, close }) {
   return (
     <section className="panel picker">
       <div className="panelHead">
-        <h2>{close ? 'Switch market' : 'Discover markets'}</h2>
+        <h2>
+          <Compass />
+          {close ? 'Switch market' : 'Discover markets'}
+        </h2>
         {close ? (
           <button aria-label="Close search" onClick={close}>
             <X />
@@ -219,11 +274,13 @@ export function PoolPicker({ load, loading, loadError, clearError, close }) {
           onKeyDown={submit}
           onChange={(e) => search(e.target.value)}
         />
+        {close && <kbd>Esc</kbd>}
       </div>
       <div className="examples">
         {['SOL', 'BONK', 'JUP', 'WIF', 'SOL/USDC'].map((example) => (
           <button
             key={example}
+            aria-pressed={query.toUpperCase().replace(/^\$/, '') === example}
             disabled={!!loading}
             onClick={() => {
               search(example);
@@ -240,7 +297,7 @@ export function PoolPicker({ load, loading, loadError, clearError, close }) {
           disabled={!!loading}
           onClick={() => load({ name: 'Custom market', address: query, dex: 'Solana' })}
         >
-          Open as a pool address
+          {loading === query ? <Loading>Opening market</Loading> : 'Open as a pool address'}
         </button>
       )}
       {loadError && <p role="alert">{loadError}</p>}
@@ -257,33 +314,47 @@ export function PoolPicker({ load, loading, loadError, clearError, close }) {
           </button>
         </p>
       ) : !pools ? (
-        <p className="empty" role="status">
-          Finding markets…
-        </p>
+        <PendingMarkets query={query} />
       ) : !pools.length ? (
         <p className="empty" role="status">
-          No markets found. Try a different ticker or pair.
+          <SearchX />
+          <strong>No markets found</strong>
+          Try a different ticker or pair.
         </p>
       ) : (
         <>
           {ticker && (
             <p className="match" role="status">
-              {ambiguous
-                ? 'Several tokens use ' + ticker + '. Check market details to confirm the token.'
-                : pools[0].token.name + ' · Press Enter to open the first market.'}
+              {ambiguous ? (
+                'Several tokens use ' + ticker + '. Check market details to confirm the token.'
+              ) : (
+                <>
+                  {pools[0].token.name}
+                  <span className="keyHint">
+                    <kbd>↑</kbd>
+                    <kbd>↓</kbd> Navigate <kbd>Enter</kbd> Open
+                  </span>
+                </>
+              )}
             </p>
           )}
-          <div className="marketRow labels">
-            <span>{query ? 'Market' : 'Top markets'}</span>
-            <span>Liquidity</span>
-            <span>24h volume</span>
-          </div>
+          <MarketLabels query={query} />
           {pools.map((pool) => (
             <div key={pool.address} className="marketRow">
               <button
                 className="marketChoice"
                 aria-label={'Open ' + pool.name + ' on ' + pool.dex}
+                aria-busy={loading === pool.address}
                 disabled={!!loading}
+                onKeyDown={(e) => {
+                  if (!['ArrowUp', 'ArrowDown'].includes(e.key)) return;
+                  e.preventDefault();
+                  const row = e.currentTarget.parentElement;
+                  const next = e.key === 'ArrowDown' ? row.nextElementSibling : row.previousElementSibling;
+                  const choice = next?.querySelector('.marketChoice');
+                  if (choice) choice.focus();
+                  else if (e.key === 'ArrowUp') input.current.focus();
+                }}
                 onClick={() => load(pool)}
               >
                 <span className="identity">
@@ -291,8 +362,14 @@ export function PoolPicker({ load, loading, loadError, clearError, close }) {
                   <span>
                     <strong>{pool.name}</strong>
                     <small>
-                      {loading === pool.address ? 'Loading…' : pool.dex}
-                      {ambiguous && ' · ' + pool.token.name + (pool.token.listed ? ' · Listed' : '')}
+                      {loading === pool.address ? (
+                        <Loading>Opening market</Loading>
+                      ) : (
+                        <>
+                          {pool.dex}
+                          {ambiguous && ' · ' + pool.token.name + (pool.token.listed ? ' · Listed' : '')}
+                        </>
+                      )}
                     </small>
                   </span>
                 </span>
