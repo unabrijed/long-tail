@@ -288,3 +288,47 @@ body:has(dialog[open]){overflow:hidden}
 .credentials { grid-column:1/-1; }
 .credentials .row { border-top:1px solid var(--edge); padding-top:10px; overflow-wrap:anywhere; }
 @media(max-width:900px){.agent { grid-template-columns:minmax(0,1fr); }.agent .panel{padding:14px}}
+
+/* Request states */
+.loading,.actionLabel>span,.runArea [role=status],.verified{display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.loading{color:var(--accent);font-weight:520;vertical-align:middle;line-height:1.45}
+.actionLabel{display:grid;place-items:center}
+.actionLabel>span{grid-area:1/1}
+.actionLabel>[aria-hidden=true]{visibility:hidden}
+button[aria-busy=true]{opacity:1;cursor:progress;color:var(--accent)}
+.primary .loading,button.primary[aria-busy=true]{color:var(--ink)}
+.pulse{display:inline-flex;align-items:center;gap:2px;height:15px;flex:none}
+.pulse i{width:2px;height:100%;border-radius:2px;background:currentColor;transform:scaleY(.38)}
+.pulse i:nth-child(2),.pulse i:nth-child(4){transform:scaleY(.68)}
+.pulse i:nth-child(3){transform:scaleY(1)}
+.halo,.emblem{display:flex;flex-direction:column;align-items:center}
+.emblem{font-size:14px;gap:17px;letter-spacing:-.02em}
+.halo{position:relative;justify-content:center;width:80px;height:80px;background:radial-gradient(circle,#9cdeb21c,transparent 68%)}
+.halo:after,.halo:before{content:"";position:absolute;inset:0;border-radius:50%}
+.halo:before{border:1px solid #9cdeb22e;box-shadow:0 0 0 9px #9cdeb206,0 0 52px #9cdeb215}
+.halo:after{background:conic-gradient(transparent 64%,var(--accent));mask:radial-gradient(closest-side,transparent calc(100% - 2px),black calc(100% - 1px))}
+.skeleton{display:block;max-width:100%;background:#303a33;border-radius:4px}
+@media(prefers-reduced-motion:no-preference){
+ .shimmer{background:linear-gradient(100deg,currentColor 35%,#ffffff 50%,currentColor 65%) 100% center / 280% 100%;background-clip:text;-webkit-text-fill-color:transparent;animation:shine 1.9s linear infinite}
+ .primary .shimmer{background-image:linear-gradient(100deg,currentColor 35%,#447655 50%,currentColor 65%)}
+ .pulse i{animation:wave 1s ease-in-out infinite}
+ .pulse i:nth-child(2){animation-delay:-.85s}
+ .pulse i:nth-child(3){animation-delay:-.7s}
+ .pulse i:nth-child(4){animation-delay:-.55s}
+ .pulse i:nth-child(5){animation-delay:-.4s}
+ .halo:after{animation:orbit 1.6s linear infinite}
+ .skeleton{animation:breathe 1.65s ease-in-out infinite}
+ dialog[open]{animation:openPanel .18s cubic-bezier(.2,.7,.2,1)}
+ dialog[open]::backdrop,.plot>svg,.equity>svg,.runArea .up,.verified{animation:appear .2s ease-out}
+ button.primary,.examples button,.switch button{transition:transform .15s ease-out,color .14s,background-color .14s}
+ button.primary:active:enabled,.examples button:active:enabled,.switch button:active:enabled{transform:scale(.98)}
+}
+@keyframes orbit{to{transform:rotate(1turn)}}
+@keyframes shine{to{background-position:0 center}}
+@keyframes wave{0%,75%,100%{transform:scaleY(.32);opacity:.6}35%{transform:scaleY(1);opacity:1}}
+@keyframes breathe{50%{opacity:.48}}
+@keyframes appear{from{opacity:0}}
+@keyframes openPanel{from{transform:translateY(-5px) scale(.99);opacity:0}}
+@media(forced-colors:active){
+ .shimmer{-webkit-text-fill-color:currentColor;animation:none}
+}
