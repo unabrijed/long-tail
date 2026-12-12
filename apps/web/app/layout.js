@@ -3,7 +3,8 @@ import './style.css';
 import { Analytics } from '@vercel/analytics/next';
 
 export const metadata = {
-  title: 'Tailsmith — Strategy studio',
+  title: 'Bonsai — Strategy studio',
+  icons: { icon: '/bonsai.svg' },
   description: 'Build and test Solana paper strategies.',
 };
 

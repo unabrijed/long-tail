@@ -34,13 +34,9 @@ const initial = JSON.stringify(template, null, 2);
 function Navigation({ tab, navigate, choose }) {
   return (
     <header>
-      <a className="brand" href="/" aria-label="Tailsmith home">
-        <svg width="30" height="30" viewBox="0 0 32 32" fill="none" aria-hidden="true">
-          <path d="M1 6h30L21 16H11Z" fill="#c9b4ff" />
-          <path d="M11 16h10L11 29Z" fill="#8a5af5" />
-          <path d="M11 16 31 6 21 16Z" fill="#a581ff" />
-        </svg>
-        Tailsmith
+      <a className="brand" href="/" aria-label="Bonsai home">
+        <img src="/bonsai.svg" width="32" height="32" alt="" />
+        Bonsai
       </a>
       <nav>
         {Object.entries(tabs).map(([name, Icon]) => (

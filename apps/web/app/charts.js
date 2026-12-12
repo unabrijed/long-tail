@@ -128,7 +128,7 @@ function Plot({ candles, interval, line }) {
         {line && (
           <polyline
             fill="none"
-            stroke="var(--purple)"
+            stroke="var(--accent)"
             strokeWidth="2"
             points={data.map((c, i) => x(i) + ',' + y(c[4])).join(' ')}
           />
@@ -236,12 +236,12 @@ function Equity({ result }) {
       <svg preserveAspectRatio="none" viewBox="0 0 800 96" role="img" aria-label="Simulated equity in USD">
         <defs>
           <linearGradient id="area" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="var(--purple)" stopOpacity=".34" />
-            <stop offset="100%" stopColor="var(--purple)" stopOpacity="0" />
+            <stop offset="0%" stopColor="var(--accent)" stopOpacity=".34" />
+            <stop offset="100%" stopColor="var(--accent)" stopOpacity="0" />
           </linearGradient>
         </defs>
         <path d={d + 'L800 96H0Z'} fill="url(#area)" />
-        <path d={d} fill="none" stroke="var(--purple)" strokeWidth="1.7" vectorEffect="non-scaling-stroke" />
+        <path d={d} fill="none" stroke="var(--accent)" strokeWidth="1.7" vectorEffect="non-scaling-stroke" />
       </svg>
       <div className="row">
         <small>{stamp(result.equity[0].time)} UTC</small>
