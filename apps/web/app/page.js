@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useMemo } from 'react';
 import {
   Bot,
   ChartCandlestick,
@@ -11,9 +11,10 @@ import {
   Activity,
   ArrowLeft,
 } from 'lucide-react';
-import { template, backtest } from '@tailsmith/core';
+import { template, backtest, candlesAt } from '@tailsmith/core';
 import { PoolPicker, TokenIcon, getMarket } from './pool-picker';
-import { BotConsole, AgentConsole } from './workspace';
+import { BotConsole } from './workspace';
+import { AgentConsole } from './agent';
 import { MarketChart, Results } from './charts';
 import { Strategy } from './strategy';
 
@@ -102,33 +103,41 @@ export default function Page() {
   const [tab, setTab] = useState('Studio');
   const [source, setSource] = useState(initial);
   const [market, setMarket] = useState(null);
-  const [result, setResult] = useState(null);
-  const [error, setError] = useState('');
+  const [interval, setIntervalSize] = useState('5m');
+  const [requested, setRequested] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [loading, setLoading] = useState(defaultMarket.address);
   const [search, setSearch] = useState(false);
   const [runId, newRun] = useState(0);
   const dialog = useRef(null);
   const controller = useRef(null);
-  const edited = useRef(false);
+
   const results = useRef(null);
 
+  const bars = useMemo(() => candlesAt(market?.candles || [], interval), [market, interval]);
+  const { result, error, label } = useMemo(() => {
+    if (!market) return {};
+    const marketLabel = market.name + ' · ' + market.dex;
+    if (!requested || bars.length < 16) return { label: marketLabel };
+    try {
+      const strategy = JSON.parse(source);
+      return { result: backtest(strategy, bars), label: marketLabel + ' · ' + strategy.name };
+    } catch (e) {
+      return { error: e.message, label: marketLabel };
+    }
+  }, [market, bars, source, requested, runId]);
+
   function update(value) {
-    edited.current = true;
     setSource(value);
-    setError('');
-    setResult(null);
+    setRequested(false);
   }
   function run() {
-    try {
-      setResult(backtest(JSON.parse(source), market.candles));
-      setError('');
-      newRun((n) => n + 1);
-      if (window.innerWidth <= 900) results.current.scrollIntoView({ block: 'start' });
-    } catch (e) {
-      setError(e.message);
-    }
+    setRequested(true);
+    newRun((n) => n + 1);
   }
+  useEffect(() => {
+    if (runId && result && window.innerWidth <= 900) results.current?.scrollIntoView({ block: 'start' });
+  }, [runId]);
   function cancel() {
     controller.current?.abort();
     setLoading('');
@@ -199,17 +208,9 @@ export default function Page() {
       const selected = metadata?.pools.find((row) => row.address === pool.address);
       const next = { ...pool, ...selected, candles: data.candles };
       setMarket(next);
-      setError('');
-      setResult(null);
+      newRun(0);
       setSearch(false);
-      setTab('Studio');
-      if (first && !edited.current && next.candles.length >= 16) {
-        try {
-          setResult(backtest(template, next.candles));
-        } catch (e) {
-          setError(e.message);
-        }
-      }
+      if (tab !== 'Agent' && tab !== 'Bots') setTab('Studio');
       if (!first) window.scrollTo(0, 0);
     } catch (e) {
       if (!signal.aborted) setLoadError(e.message);
@@ -235,7 +236,18 @@ export default function Page() {
             )}
             <div className="studio">
               {market ? (
-                <MarketChart market={market} choose={choose} busy={!!loading} reload={() => load(market)} />
+                <MarketChart
+                  market={market}
+                  bars={bars}
+                  interval={interval}
+                  change={(value) => {
+                    setIntervalSize(value);
+                    newRun(0);
+                  }}
+                  choose={choose}
+                  busy={!!loading}
+                  reload={() => load(market)}
+                />
               ) : (
                 <div className="panel chart empty">
                   <ChartCandlestick />
@@ -250,15 +262,19 @@ export default function Page() {
                 source={source}
                 update={update}
                 run={run}
+                interval={interval}
                 completed={result && runId}
-                disabled={!market || market.candles.length < 16 || !!loading}
+                disabled={!market || bars.length < 16 || !!loading}
                 error={error}
               />
               <div className="resultBox" ref={results} aria-live="polite">
                 <Results
-                  key={runId}
+                  key={JSON.stringify([runId, market?.address, interval])}
                   result={result}
-                  count={market?.candles.length || 0}
+                  count={bars.length}
+                  interval={interval}
+                  label={label}
+                  connect={() => navigate('Agent')}
                   inspect={() => navigate('Decisions')}
                 />
               </div>
@@ -280,7 +296,15 @@ export default function Page() {
                 <BotConsole strategyText={source} pool={market?.address} />
               </>
             )}
-            {tab === 'Agent' && <AgentConsole />}
+            {tab === 'Agent' && (
+              <AgentConsole
+                market={market}
+                source={source}
+                interval={interval}
+                choose={choose}
+                edit={() => navigate('Studio')}
+              />
+            )}
           </div>
         )}
         <footer>

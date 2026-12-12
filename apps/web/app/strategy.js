@@ -98,7 +98,7 @@ function flat(group) {
   return (group.all || group.any || [group]).every((rule) => rule.field);
 }
 
-export function Strategy({ source, update, run, disabled, error, completed }) {
+export function Strategy({ source, update, run, disabled, error, completed, interval }) {
   const [code, setCode] = useState(() => {
     try {
       const parsed = validate(JSON.parse(source));
@@ -196,7 +196,7 @@ export function Strategy({ source, update, run, disabled, error, completed }) {
       <div className="runArea">
         <div className="row">
           <span role="status" className={done ? 'up' : ''}>
-            {done ? 'Backtest complete' : '5m candles · $10,000 paper balance'}
+            {done ? 'Backtest complete' : interval + ' candles · $10,000 paper balance'}
           </span>
           <button
             title="Reset to RSI recovery"

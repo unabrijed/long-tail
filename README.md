@@ -14,13 +14,20 @@ Run `npm run migrate`, then `npm run api`, `npm run worker`, and `npm run dev` i
 
 Studio opens with the SOL/USDC market on Orca and a historical simulation of the RSI recovery strategy. Select the pair, press `/`, or open Discover to find another market. Search by ticker (`JUP`, `bonk`, `$WIF`) or pair (`SOL/USDC`). Choose a row, or press Enter when all exact ticker matches share a token mint. If different tokens use the same ticker, open the info button to check the mint and copy the pool address. Direct address input also works.
 
-Use Builder to edit the order size, exposure limit and entry or exit rules. Use JSON for nested conditions. Choose **Run backtest** to see performance, fills and decisions. The chart can group candles into 15-minute or hourly bars. Tests always use the full five-minute history.
+Use Builder to edit the order size, exposure limit and entry or exit rules. Use JSON for nested conditions. Choose **Run backtest** to see performance, fills and decisions. Studio and agent backtests use completed 5m, 15m or 1h bars. Longer bars include only full UTC-aligned groups of five-minute candles. The chart shows the most recent bars while the backtest uses the full loaded history. Paper bots continue to use 5m candles.
 
 In Bots, enter your workspace token (held only in component memory), create a stopped bot, and start it. Refresh to inspect balances and decisions. Pause and stop cancel pending intents and preserve positions without liquidating them.
 
 ## Agent connection
 
-In Agent, use the operator token to issue a scoped credential. Copy the displayed MCP configuration into Claude or Codex, replacing the repository path and token. Run with a Node executable on your PATH. Tools validate strategies, run historical tests, create/control paper bots, list positions, and inspect decisions. Revoked tokens stop working immediately. Agent tokens cannot issue other tokens or execute real transactions.
+1. Choose a market and interval in Studio, edit the strategy and run a backtest. Select **Connect agent** in Performance or open the **Agent** tab.
+2. Bind the credential to this market, the strategy snapshot, or both. Enter your operator API token and issue a new agent token. Read access includes backtesting. Enable paper bot management only when needed. Existing workspace credentials retain their original access.
+3. Save the issued token privately and select **Test connection**. This checks the hosted MCP endpoint and confirms the stored target. It cannot check a local client’s configuration.
+4. Set `BONSAI_AGENT_TOKEN` in the environment of the client process. Copy the matching configuration from Agent into [Codex](https://developers.openai.com/codex/mcp/) or [Claude Code](https://code.claude.com/docs/en/mcp), then restart the client. The hosted transport uses Streamable HTTP at `/mcp` with the issued bearer token. Keep the workspace token out of agent settings.
+
+Call `get_context` to inspect the snapshot. When both market and strategy are bound, call `backtest_strategy` with `{}`. Otherwise supply the missing strategy or a pool selected via `search_markets`. An optional `timeframe` overrides the default backtest interval. Market discovery is public. Private bots, decisions, control commands, and simulations are limited to the bound market and strategy. Changes in Studio do not modify existing snapshots. Revoke old credentials from Agent.
+
+The local stdio adapter remains available via `node packages/mcp/src/index.js` with `TAILSMITH_API_URL` and `TAILSMITH_API_TOKEN`. Agent tokens cannot issue credentials or execute real transactions.
 
 ## CoinGecko and Solana
 
@@ -38,15 +45,13 @@ Bot state and decision insertion commit atomically under a PostgreSQL row lock. 
 
 ## Hosting
 
-Testing preview: https://tailsmith.vercel.app (Vercel authentication required). API: https://tailsmith-api-production.up.railway.app. Web Analytics is enabled.
+Testing preview: https://tailsmith.vercel.app. API: https://tailsmith-api-production.up.railway.app. Web Analytics is enabled.
 
 Vercel uses `apps/web` as root, `cd ../.. && npm ci` to install, and `npm run build` to build. `NEXT_PUBLIC_API_URL` points to the Railway API. Git production branch: `sacred`.
 
 Railway hosts the API, worker, and Postgres with Railpack; no local Docker is required. Both services run `npm start`: set `TAILSMITH_SERVICE=api` for API (migrations run at startup), and `TAILSMITH_SERVICE=worker` for the worker. Both need `DATABASE_URL` referencing the Railway private Postgres URL, `COINGECKO_API_KEY`, inline `DATABASE_SSL_CA`, and `DATABASE_SSL_SERVERNAME=postgres.railway.internal`; API also needs `API_TOKEN` and `WEB_ORIGIN=https://tailsmith.vercel.app`. `/health` reports database connectivity and worker heartbeat.
 
-To test: sign into the protected Vercel preview, load a Solana pool in Studio, and run the historical test. In Bots, enter the `API_TOKEN` from your private local `.env`, create a paper bot, then start it. Stop it when finished. Tokens remain in memory and must be entered again after reload. No real wallet trades are enabled.
-
-Deployment verification: all 11 tests passed against the dedicated test database; live health, authentication, CORS, and CoinGecko candle retrieval passed. The hosted preview needs a fresh deployment to exercise the new Studio and market discovery flow.
+Vercel follows Git pushes. Railway uses a separate deployment. For API changes, run `railway up --service tailsmith-api --environment production` from the project root. Verify the release with `/health`, `/v1/pools?q=JUP` and an authenticated MCP check before publishing a frontend that depends on it. The linked Railway service may be the worker, so specify the API service explicitly.
 
 ## Remaining scope
 

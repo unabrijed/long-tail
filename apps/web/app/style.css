@@ -271,3 +271,20 @@ body:has(dialog[open]){overflow:hidden}
  .rule{gap:3px;grid-template-columns:minmax(0,1fr) 44px 20% 16px}
  .rule select{font-size:12px;padding-left:6px}
 }
+.model { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px; overflow-wrap:anywhere; }
+.model button { color:var(--accent); padding:3px 0; }
+.agent { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; align-items:start; }
+.agent .panel { padding:20px; }
+.agent .panelHead { padding:0 0 14px; height:auto; margin-bottom:16px; flex-wrap:wrap; }
+.agent .panelFoot,.agent .row { gap:8px; flex-wrap:wrap; margin:12px 0 0; }
+.agent p { font-size:13px; margin:10px 0; overflow-wrap:anywhere; }
+.agent label { margin-top:14px; }
+.agent .check { display:flex; gap:10px; align-items:center; }
+.check input { width:17px; height:17px; accent-color:var(--accent); }
+.agentChoice { width:100%; justify-content:space-between; text-align:left; color:var(--text); border:1px solid var(--outline); margin:10px 0; padding:10px; overflow-wrap:anywhere; }
+.agentChoice span:last-child { color:var(--accent); font-size:12px; flex-shrink:0; }
+.agent code,.agent pre { color:var(--accent); font-size:12px; }
+.agent .tokenValue { display:block; overflow-wrap:anywhere; background:var(--field); padding:12px; border-radius:6px; user-select:all; }
+.credentials { grid-column:1/-1; }
+.credentials .row { border-top:1px solid var(--edge); padding-top:10px; overflow-wrap:anywhere; }
+@media(max-width:900px){.agent { grid-template-columns:minmax(0,1fr); }.agent .panel{padding:14px}}

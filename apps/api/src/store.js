@@ -4,6 +4,7 @@ export async function migrate(){if(!db)throw new Error('DATABASE_URL is required
  CREATE TABLE IF NOT EXISTS bots(id uuid PRIMARY KEY, owner text NOT NULL, name text NOT NULL, pool text NOT NULL, strategy jsonb NOT NULL, status text NOT NULL DEFAULT 'stopped', state jsonb NOT NULL, created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(), heartbeat timestamptz, error text);
  CREATE TABLE IF NOT EXISTS decisions(id bigserial PRIMARY KEY,bot_id uuid NOT NULL REFERENCES bots(id),event_key text NOT NULL,payload jsonb NOT NULL,created_at timestamptz NOT NULL DEFAULT now(),UNIQUE(bot_id,event_key));
  CREATE TABLE IF NOT EXISTS agent_tokens(id uuid PRIMARY KEY,owner text NOT NULL,name text NOT NULL,hash text UNIQUE NOT NULL,scopes jsonb NOT NULL,created_at timestamptz NOT NULL DEFAULT now(),revoked_at timestamptz);
+ ALTER TABLE agent_tokens ADD COLUMN IF NOT EXISTS target jsonb;
  CREATE TABLE IF NOT EXISTS worker_health(id text PRIMARY KEY,heartbeat timestamptz NOT NULL);
  CREATE INDEX IF NOT EXISTS bots_owner_idx ON bots(owner);
  CREATE INDEX IF NOT EXISTS decisions_bot_idx ON decisions(bot_id,id DESC);

@@ -1,5 +1,5 @@
 'use client';
-import { useState, useRef, useEffect, useMemo } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import {
   ChartCandlestick,
   ChartLine,
@@ -9,32 +9,14 @@ import {
   ArrowRight,
   Activity,
 } from 'lucide-react';
+import { periods } from '@tailsmith/core';
 import { MarketInfo, TokenIcon, price, amount } from './pool-picker';
 
 const timeLabel = (t) => new Date(t * 1000).toISOString().slice(11, 16);
 const stamp = (t) => new Date(t * 1000).toISOString().slice(5, 16).replace('T', ' ');
 const color = (positive) => (positive ? 'var(--green)' : 'var(--red)');
 const usd = (n) => n.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
-const periods = { '5m': 300, '15m': 900, '1h': 3600 };
-
-function aggregate(candles, period) {
-  if (period === 300) return candles;
-  const rows = [];
-  for (const [t, o, h, l, c, v] of candles) {
-    const start = Math.floor(t / period) * period;
-    const prev = rows.at(-1);
-    if (!prev || prev[0] !== start) rows.push([start, o, h, l, c, v]);
-    else {
-      prev[2] = Math.max(h, prev[2]);
-      prev[3] = Math.min(l, prev[3]);
-      prev[4] = c;
-      prev[5] += v;
-    }
-  }
-  return rows;
-}
-
-function Plot({ candles, interval, line }) {
+function Plot({ bars, interval, line }) {
   const box = useRef(null);
   const [size, setSize] = useState({ width: 800, height: 320 });
   const [cursor, point] = useState(null);
@@ -45,7 +27,7 @@ function Plot({ candles, interval, line }) {
     observer.observe(box.current);
     return () => observer.disconnect();
   }, []);
-  const bars = useMemo(() => aggregate(candles, periods[interval]), [candles, interval]);
+
   const w = Math.max(120, size.width - 88),
     h = Math.max(120, size.height - 30);
   const data = bars.slice(-Math.max(25, Math.floor(w / 7)));
@@ -149,8 +131,7 @@ function Plot({ candles, interval, line }) {
   );
 }
 
-export function MarketChart({ market, choose, reload, busy }) {
-  const [interval, change] = useState('5m');
+export function MarketChart({ market, choose, reload, busy, interval, change, bars }) {
   const [line, setLine] = useState(false);
   const { candles } = market;
   const last = candles.at(-1);
@@ -213,7 +194,11 @@ export function MarketChart({ market, choose, reload, busy }) {
           <RefreshCw />
         </button>
       </div>
-      <Plot interval={interval} candles={candles} line={line} />
+      {bars.length ? (
+        <Plot interval={interval} bars={bars} line={line} />
+      ) : (
+        <p className="empty">No complete {interval} candles yet. Try a shorter interval.</p>
+      )}
     </section>
   );
 }
@@ -251,7 +236,7 @@ function Equity({ result }) {
   );
 }
 
-export function Results({ result, inspect, count }) {
+export function Results({ result, inspect, count, interval, label, connect }) {
   const [tab, set] = useState('Performance');
   const summary = result?.summary;
   return (
@@ -270,10 +255,14 @@ export function Results({ result, inspect, count }) {
       {!result ? (
         <div className="empty">
           <Activity />
-          {!count
+          {!label
             ? 'Select a market to test a strategy.'
             : count < 16
-              ? 'At least 16 candles are needed to test.'
+              ? 'Only ' +
+                count +
+                ' complete ' +
+                interval +
+                ' candles. Choose a shorter interval or a market with at least 16 candles.'
               : 'Run a backtest to see simulated performance.'}
         </div>
       ) : tab === 'Performance' ? (
@@ -329,7 +318,14 @@ export function Results({ result, inspect, count }) {
         </div>
       )}
       {result && (
-        <div className="model">{count} × 5m candles · 0.30% fee · 0.50% slippage · Next open fills</div>
+        <div className="model">
+          <span>
+            {label} · {count} × {interval} · 0.30% fee · 0.50% slippage · Next open fills
+          </span>
+          <button onClick={connect}>
+            Connect agent <ArrowRight />
+          </button>
+        </div>
       )}
     </section>
   );

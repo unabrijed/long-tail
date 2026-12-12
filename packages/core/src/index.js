@@ -56,3 +56,30 @@ export function backtest(strategy,input,{capital=10000,feeBps=30,slippageBps=50}
  }
  return {mode:'historical simulation',assumptions:{capital,feeBps,slippageBps,execution:'Next candle open; zero-volume candles do not fill',historicalLiquidity:'Not evaluated'},equity,decisions,fills,summary:{netPnl:equity.at(-1).value-capital,maxDrawdown:drawdown,closedTrades:closed,openQuantity:quantity,cash}};
 }
+
+// CoinGecko supplies completed 5m candles. Only use full, UTC-aligned groups
+// so neither partial edge bars nor holes affect the chart or simulation.
+export const periods = Object.freeze({ '5m': 300, '15m': 900, '1h': 3600 });
+export function candlesAt(candles, timeframe='5m') {
+  if (!Object.hasOwn(periods,timeframe) || typeof timeframe !== 'string') throw Error('Choose 5m, 15m or 1h');
+  if (timeframe==='5m') return candles;
+  const period = periods[timeframe];
+  const rows=[];
+  let bar=null, expected;
+  for (const [time,open,high,low,close,volume] of candles) {
+    if (time!==expected) bar=null;
+    expected=time+300;
+    if (time%period===0) bar=[time,open,high,low,close,volume];
+    else if (bar) {
+      bar[2]=Math.max(bar[2],high);
+      bar[3]=Math.min(bar[3],low);
+      bar[4]=close;
+      bar[5]+=volume;
+    }
+    if (bar && time+300===bar[0]+period) {
+      rows.push(bar);
+      bar=null;
+    }
+  }
+  return rows;
+}
