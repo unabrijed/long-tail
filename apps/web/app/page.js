@@ -7,7 +7,6 @@ import {
   FileClock,
   Terminal,
   Search,
-  ChevronRight,
   Activity,
   ArrowLeft,
 } from 'lucide-react';
@@ -292,14 +291,7 @@ export default function Page() {
               <Decisions result={result} market={market} back={() => navigate('Studio')} />
             )}
             {tab === 'Bots' && (
-              <>
-                <button className="botMarket" onClick={choose}>
-                  <TokenIcon name={market?.name || 'SOL'} />
-                  {market ? market.name + ' · ' + market.dex : 'Select market'}
-                  <ChevronRight />
-                </button>
-                <BotConsole strategyText={source} pool={market?.address} />
-              </>
+              <BotConsole source={source} market={market} choose={choose} edit={() => navigate('Studio')} />
             )}
             {tab === 'Agent' && (
               <AgentConsole

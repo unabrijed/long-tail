@@ -151,7 +151,6 @@ footer a:hover,.detailsDialog a{color:var(--accent)}
 .content>.panel:not(.picker),.dialogBody{padding:22px}
 .content>.panel:not(.picker) .panelHead,.dialogBody .panelHead{padding:0 0 12px;height:auto;margin-bottom:14px}
 .content .panel>label,.content .panel>h2,.panelFoot{margin:18px 0 10px}
-.botMarket{margin-bottom:12px}
 .botRow,details{border-bottom:1px solid var(--edge);padding:14px 0}
 .botRow>div,.panelFoot{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .botRow p{width:100%}
@@ -273,21 +272,21 @@ body:has(dialog[open]){overflow:hidden}
 }
 .model { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px; overflow-wrap:anywhere; }
 .model button { color:var(--accent); padding:3px 0; }
-.agent { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; align-items:start; }
-.agent .panel { padding:20px; }
-.agent .panelHead { padding:0 0 14px; height:auto; margin-bottom:16px; flex-wrap:wrap; }
-.agent .panelFoot,.agent .row { gap:8px; flex-wrap:wrap; margin:12px 0 0; }
-.agent p { font-size:13px; margin:10px 0; overflow-wrap:anywhere; }
-.agent label { margin-top:14px; }
-.agent .check { display:flex; gap:10px; align-items:center; }
+.workspace { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; align-items:start; }
+.workspace .panel { padding:20px; }
+.workspace .panelHead { padding:0 0 14px; height:auto; margin-bottom:16px; flex-wrap:wrap; }
+.workspace .panelFoot,.workspace .row { gap:8px; flex-wrap:wrap; margin:12px 0 0; }
+.workspace p { font-size:13px; margin:10px 0; overflow-wrap:anywhere; }
+.workspace label { margin-top:14px; }
+.workspace .check { display:flex; gap:10px; align-items:center; }
 .check input { width:17px; height:17px; accent-color:var(--accent); }
 .agentChoice { width:100%; justify-content:space-between; text-align:left; color:var(--text); border:1px solid var(--outline); margin:10px 0; padding:10px; overflow-wrap:anywhere; }
 .agentChoice span:last-child { color:var(--accent); font-size:12px; flex-shrink:0; }
-.agent code,.agent pre { color:var(--accent); font-size:12px; }
-.agent .tokenValue { display:block; overflow-wrap:anywhere; background:var(--field); padding:12px; border-radius:6px; user-select:all; }
+.workspace code,.workspace pre { color:var(--accent); font-size:12px; }
+.workspace .tokenValue { display:block; overflow-wrap:anywhere; background:var(--field); padding:12px; border-radius:6px; user-select:all; }
 .credentials { grid-column:1/-1; }
 .credentials .row { border-top:1px solid var(--edge); padding-top:10px; overflow-wrap:anywhere; }
-@media(max-width:900px){.agent { grid-template-columns:minmax(0,1fr); }.agent .panel{padding:14px}}
+@media(max-width:900px){.workspace { grid-template-columns:minmax(0,1fr); }.workspace .panel{padding:14px}}
 
 /* Request states */
 .loading,.actionLabel>span,.runArea [role=status],.verified{display:inline-flex;align-items:center;justify-content:center;gap:8px}
@@ -329,14 +328,35 @@ button[aria-busy=true]{opacity:1;cursor:progress;color:var(--accent)}
 .searchField:focus-within>.lucide{color:var(--accent)}
 .searchDialog,.detailsDialog{box-shadow:0 24px 100px #0008,0 8px 24px #0005}
 .empty strong{font-size:15px;color:var(--text)}
+.botList{align-self:stretch}
+.botList .empty{min-height:258px}
+.pendingBot{display:grid;gap:14px;padding:18px 0}
+.pendingBot+.pendingBot{border-top:1px solid var(--edge)}
+.history{grid-column:1/-1;overflow-wrap:anywhere}
+.botRow h2{overflow-wrap:anywhere}
+.workspace .botRow p{margin:0}
+.botRow>div+div{margin-top:12px}
+.botRow:last-child{border:0}
+.botRow button[aria-busy=true]{background:var(--soft)}
+.agentChoice{justify-content:flex-start;background:var(--field)}
+.agentChoice .token,.agentChoice>.lucide:first-child{width:24px;height:24px}
+.agentChoice .sol{gap:1px}
+.agentChoice .sol i{width:12px;height:3px}
+.agentChoice>.lucide:first-child{padding:3px;color:var(--accent)}
+.agentChoice>:last-child{margin-left:auto}
+.agentChoice>.lucide:last-child{color:var(--muted)}
+.workspace .verified{justify-content:flex-start;color:var(--green)}
+.credentials .actionLabel{min-width:86px}
 @media(max-width:700px){
  .keyHint,.picker kbd{display:none}
  .pendingPrice .skeleton{max-width:63px}
  .pendingChoice{min-height:60px}
  .marketChoice small .loading{gap:5px}
  .marketChoice small .pulse{display:none}
+ .panelFoot button{font-size:13px}
 }
 @media(max-width:480px){
+ .panelFoot button{flex:1 1 100%}
  .toolbar .loading{gap:4px}
  .toolbar .pulse{display:none}
 }

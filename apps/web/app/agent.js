@@ -153,7 +153,7 @@ export function AgentConsole({ market, source, interval, choose, edit }) {
     setVerified('');
   }
   return (
-    <div className="agent">
+    <div className="workspace agent">
       <section className="panel">
         <div className="panelHead">
           <h2>

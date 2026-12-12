@@ -1,12 +1,27 @@
 'use client';
 import { requireApi } from './api-url';
 import { useState } from 'react';
+import { Bot, RefreshCw, Plus, History, ChevronDown, SlidersHorizontal, Activity } from 'lucide-react';
+import { ActionButton, Skeleton } from './loaders';
+import { validate } from '@tailsmith/core';
+import { TokenIcon } from './pool-picker';
 
 export function useApi() {
   const [token, setToken] = useState(''),
+    [busy, setBusy] = useState(''),
     [error, setError] = useState('');
-  async function api(path, method = 'GET', body) {
+  async function act(action, fn) {
+    setBusy(action);
     setError('');
+    try {
+      await fn();
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy('');
+    }
+  }
+  async function api(path, method = 'GET', body) {
     const r = await fetch(requireApi() + path, {
       method,
       headers: {
@@ -19,15 +34,16 @@ export function useApi() {
     if (!r.ok) throw Error(d.error || 'Request failed');
     return d;
   }
-  return { token, setToken, error, setError, api };
+  return { token, setToken, error, setError, api, busy, act };
 }
-export function KeyInput({ token, setToken }) {
+export function KeyInput({ token, setToken, busy }) {
   return (
     <label>
       Workspace API token
       <input
         type="password"
         autoComplete="off"
+        readOnly={!!busy}
         value={token}
         onChange={(e) => setToken(e.target.value)}
         placeholder="Token stays in memory for this screen only"
@@ -35,54 +51,101 @@ export function KeyInput({ token, setToken }) {
     </label>
   );
 }
-export function BotConsole({ strategyText, pool }) {
-  const { token, setToken, error, setError, api } = useApi(),
-    [bots, setBots] = useState([]),
-    [decisions, setDecisions] = useState([]),
-    [busy, setBusy] = useState(false),
-    [selected, setSelected] = useState('');
-  async function act(fn) {
-    setBusy(true);
-    try {
-      await fn();
-    } catch (e) {
-      setError(e.message);
-    } finally {
-      setBusy(false);
-    }
+
+export function readStrategy(source) {
+  try {
+    return validate(JSON.parse(source));
+  } catch {
+    return null;
   }
+}
+
+export function StudioChoices({
+  market,
+  strategy,
+  choose,
+  edit,
+  busy,
+  bindMarket = true,
+  bindStrategy = true,
+}) {
+  return (
+    <>
+      {bindMarket && (
+        <button className="agentChoice" disabled={!!busy} onClick={choose}>
+          <TokenIcon name={market?.name || 'SOL'} />
+          {market ? market.name + ' · ' + market.dex : 'Select market'}
+          <ChevronDown />
+        </button>
+      )}
+      {bindStrategy && (
+        <button className="agentChoice" disabled={!!busy} onClick={edit}>
+          <SlidersHorizontal />
+          {strategy?.name || 'Fix the strategy in Studio'}
+          <span>Edit in Studio</span>
+        </button>
+      )}
+    </>
+  );
+}
+
+export function BotConsole({ source, market, choose, edit }) {
+  const strategy = readStrategy(source);
+  const pool = market?.address;
+  const { token, setToken, error, setError, api, busy, act } = useApi(),
+    [bots, setBots] = useState(null),
+    [decisions, setDecisions] = useState([]),
+    [selected, setSelected] = useState('');
   async function refresh() {
     setBots(await api('/v1/bots'));
   }
   return (
-    <>
+    <div className="workspace bots">
       <section className="panel">
         <div className="panelHead">
-          <h2>Paper bot control</h2>
-          <span>Server-persisted · USD simulation</span>
+          <h2>
+            <Bot />
+            Paper bots
+          </h2>
+          <span>5m · USD simulation</span>
         </div>
+        <StudioChoices market={market} strategy={strategy} choose={choose} edit={edit} busy={busy} />
         <p>
-          Choose a market and edit your strategy in Studio. New bots start stopped and always use 5m candles.
-          Pause and stop preserve positions and cancel pending intents. Fills use 30 bps fees and 50 bps
-          slippage at the next observed candle.
+          New bots start stopped with your Studio strategy. Pausing or stopping keeps positions open and
+          cancels pending orders. Fills use the next observed candle, with a 0.30% fee and 0.50% slippage.
         </p>
-        <KeyInput token={token} setToken={setToken} />
+        <KeyInput
+          token={token}
+          busy={busy}
+          setToken={(value) => {
+            setToken(value);
+            setBots(null);
+            setSelected('');
+            setDecisions([]);
+            setError('');
+          }}
+        />
         <div className="panelFoot">
-          <button disabled={busy || !token} onClick={() => act(refresh)}>
-            Refresh bots
-          </button>
-          <button
+          <ActionButton
+            pending={busy === 'refresh' && 'Refreshing'}
+            disabled={!!busy || !token.trim()}
+            onClick={() => act('refresh', refresh)}
+          >
+            <RefreshCw /> Refresh bots
+          </ActionButton>
+          <ActionButton
             className="primary"
-            disabled={busy || !token || !pool}
+            pending={busy === 'create' && 'Creating bot'}
+            disabled={!!busy || !token.trim() || !pool || !strategy}
             onClick={() =>
-              act(async () => {
-                await api('/v1/bots', 'POST', { pool, strategy: JSON.parse(strategyText) });
+              act('create', async () => {
+                await api('/v1/bots', 'POST', { pool, strategy });
                 await refresh();
               })
             }
           >
-            Create paper bot
-          </button>
+            <Plus /> Create paper bot
+          </ActionButton>
         </div>
         {error && (
           <p role="alert" className="error">
@@ -90,9 +153,35 @@ export function BotConsole({ strategyText, pool }) {
           </p>
         )}
       </section>
-      <section className="panel" style={{ marginTop: 20 }}>
-        {bots.length === 0 ? (
-          <div className="empty">No bots loaded. Authenticate and refresh, or create your first bot.</div>
+      <section className="panel botList">
+        <div className="panelHead">
+          <h2>
+            <Activity /> Bot activity
+          </h2>
+          {bots && (
+            <span>
+              {bots.length} {bots.length === 1 ? 'bot' : 'bots'}
+            </span>
+          )}
+        </div>
+        {!bots?.length && busy ? (
+          <div aria-hidden="true">
+            {[55, 42, 48].map((width) => (
+              <div className="pendingBot" key={width}>
+                <Skeleton width={width + '%'} height={14} />
+                <Skeleton width="85%" />
+                <Skeleton width="66%" />
+              </div>
+            ))}
+          </div>
+        ) : !bots?.length ? (
+          <div className="empty">
+            <Bot />
+            <strong>{bots ? 'No paper bots yet' : 'View your paper bots'}</strong>
+            {bots
+              ? 'Choose a market and create your first bot.'
+              : 'Enter your workspace token and refresh to see bot activity.'}
+          </div>
         ) : (
           bots.map((bot) => (
             <div className="botRow" key={bot.id}>
@@ -117,34 +206,44 @@ export function BotConsole({ strategyText, pool }) {
                 {['start', 'pause', 'resume', 'stop'].map((action) => (
                   <button
                     key={action}
-                    disabled={busy}
+                    disabled={!!busy}
+                    aria-busy={busy === action + bot.id}
                     onClick={() =>
-                      act(async () => {
+                      act(action + bot.id, async () => {
                         await api('/v1/bots/' + bot.id + '/' + action, 'POST', {});
                         await refresh();
                       })
                     }
                   >
-                    {action}
+                    {busy === action + bot.id ? (
+                      <span role="status" className="shimmer">
+                        {action}
+                      </span>
+                    ) : (
+                      action
+                    )}
                   </button>
                 ))}
-                <button
+                <ActionButton
+                  disabled={!!busy}
+                  pending={busy === 'inspect' + bot.id && 'Loading'}
                   onClick={() =>
-                    act(async () => {
+                    act('inspect' + bot.id, async () => {
+                      const history = await api('/v1/bots/' + bot.id + '/decisions');
                       setSelected(bot.name);
-                      setDecisions(await api('/v1/bots/' + bot.id + '/decisions'));
+                      setDecisions(history);
                     })
                   }
                 >
-                  Inspect decisions
-                </button>
+                  <History /> Inspect decisions
+                </ActionButton>
               </div>
             </div>
           ))
         )}
       </section>
       {selected && (
-        <section className="panel" style={{ marginTop: 20 }}>
+        <section className="panel history">
           <h2>{selected} · Decision history</h2>
           {!decisions.length && (
             <p>No decisions yet. Start the worker and wait for a fresh completed candle.</p>
@@ -159,6 +258,6 @@ export function BotConsole({ strategyText, pool }) {
           ))}
         </section>
       )}
-    </>
+    </div>
   );
 }
