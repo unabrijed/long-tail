@@ -1,7 +1,17 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { ArrowDownRight, ArrowUpRight, Play, Plus, RotateCcw, SlidersHorizontal, X } from 'lucide-react';
+import {
+  ArrowDownRight,
+  ArrowUpRight,
+  Check,
+  Play,
+  Plus,
+  RotateCcw,
+  SlidersHorizontal,
+  X,
+} from 'lucide-react';
 import { template, validate } from '@tailsmith/core';
+import { ActionButton } from './loaders';
 
 const fields = {
   price: 'Price ($)',
@@ -98,7 +108,7 @@ function flat(group) {
   return (group.all || group.any || [group]).every((rule) => rule.field);
 }
 
-export function Strategy({ source, update, run, disabled, error, completed, interval }) {
+export function Strategy({ source, update, run, running, disabled, error, completed, interval }) {
   const [code, setCode] = useState(() => {
     try {
       const parsed = validate(JSON.parse(source));
@@ -195,8 +205,14 @@ export function Strategy({ source, update, run, disabled, error, completed, inte
       </div>
       <div className="runArea">
         <div className="row">
-          <span role="status" className={done ? 'up' : ''}>
-            {done ? 'Backtest complete' : interval + ' candles · $10,000 paper balance'}
+          <span role="status" className={done && !running ? 'up' : ''}>
+            {done && !running ? (
+              <>
+                <Check /> Backtest complete
+              </>
+            ) : (
+              interval + ' candles · $10,000 paper balance'
+            )}
           </span>
           <button
             title="Reset to RSI recovery"
@@ -209,9 +225,14 @@ export function Strategy({ source, update, run, disabled, error, completed, inte
             Reset
           </button>
         </div>
-        <button className="primary" disabled={disabled} onClick={run}>
+        <ActionButton
+          className="primary"
+          disabled={disabled}
+          pending={running && 'Running backtest'}
+          onClick={run}
+        >
           <Play fill="currentColor" /> Run backtest
-        </button>
+        </ActionButton>
       </div>
     </section>
   );

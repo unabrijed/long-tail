@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useRef, useState, useMemo } from 'react';
+import { useEffect, useRef, useState, useMemo, useTransition } from 'react';
 import {
   Bot,
   ChartCandlestick,
@@ -109,6 +109,7 @@ export default function Page() {
   const [loading, setLoading] = useState(defaultMarket.address);
   const [search, setSearch] = useState(false);
   const [runId, newRun] = useState(0);
+  const [running, startRun] = useTransition();
   const dialog = useRef(null);
   const controller = useRef(null);
 
@@ -132,8 +133,10 @@ export default function Page() {
     setRequested(false);
   }
   function run() {
-    setRequested(true);
-    newRun((n) => n + 1);
+    startRun(() => {
+      setRequested(true);
+      newRun((n) => n + 1);
+    });
   }
   useEffect(() => {
     if (runId && result && window.innerWidth <= 900) results.current?.scrollIntoView({ block: 'start' });
@@ -262,6 +265,7 @@ export default function Page() {
                 source={source}
                 update={update}
                 run={run}
+                running={running}
                 interval={interval}
                 completed={result && runId}
                 disabled={!market || bars.length < 16 || !!loading}
