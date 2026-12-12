@@ -1,10 +1,17 @@
-import Fastify from 'fastify';import cors from '@fastify/cors';import {randomUUID,randomBytes} from 'node:crypto';import {validate,backtest} from '@tailsmith/core';import {db} from './store.js';import {candlesFor,validAddress} from './market.js';import {initialState} from './paper.js';import {identify,hash} from './auth.js';
+import Fastify from 'fastify';import cors from '@fastify/cors';import {randomUUID,randomBytes} from 'node:crypto';import {validate,backtest} from '@tailsmith/core';import {db} from './store.js';import {candlesFor,poolsFor,validAddress} from './market.js';import {initialState} from './paper.js';import {identify,hash} from './auth.js';
 const app=Fastify({logger:{redact:['req.headers.authorization']},bodyLimit:262144});await app.register(cors,{origin:process.env.WEB_ORIGIN||'http://localhost:3000'});
 const limits=new Map();app.addHook('onRequest',async(req,reply)=>{const now=Date.now(),old=limits.get(req.ip);const entry=old&&now-old.at<60000?old:{at:now,n:0};entry.n++;limits.set(req.ip,entry);if(limits.size>10000){for(const[k,v]of limits)if(now-v.at>60000)limits.delete(k)}if(entry.n>120)return reply.code(429).send({error:'Rate limit exceeded'})});
 app.setErrorHandler((err,req,reply)=>{req.log.warn({message:err.message},'Request failed');reply.code(err.statusCode||400).send({error:err.statusCode===500?'Internal server error':err.message})});
 async function requireScope(req,reply,scope){const token=req.headers.authorization?.replace(/^Bearer /,'');req.identity=await identify(token,process.env.API_TOKEN,db);if(!req.identity){reply.code(401).send({error:'Valid API token required'});return false}if(!req.identity.scopes.includes(scope)){reply.code(403).send({error:'Missing scope: '+scope});return false}if(!db){reply.code(503).send({error:'DATABASE_URL is not configured'});return false}return true}
 const uuid=s=>typeof s==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s);
 app.get('/health',async()=>{let database='unconfigured',worker=null;if(db){try{await db.query('SELECT 1');database='connected';worker=(await db.query("SELECT heartbeat FROM worker_health WHERE id='paper'")).rows[0]?.heartbeat||null}catch{database='unavailable'}}return {status:database==='connected'?'ok':'degraded',database,worker,capabilities:{historicalCandles:!!process.env.COINGECKO_API_KEY,paperBots:database==='connected'&&!!worker&&Date.now()-new Date(worker).getTime()<120000,walletSwaps:false}}});
+app.get('/v1/pools', async (req, reply) => {
+  try {
+    return await poolsFor(req.query.q);
+  } catch (error) {
+    return reply.code(error.statusCode || 503).send({ error: error.message });
+  }
+});
 app.get('/v1/candles',async(req,reply)=>{if(!validAddress(req.query.pool))return reply.code(400).send({error:'Valid Solana pool address required'});try{return await candlesFor(req.query.pool)}catch(e){return reply.code(503).send({error:e.message})}});
 app.post('/v1/strategies/validate',async req=>({valid:!!validate(req.body)}));
 app.post('/v1/backtests',async(req,reply)=>{if(!await requireScope(req,reply,'read'))return;const strategy=validate(req.body.strategy);const {candles}=await candlesFor(req.body.pool);return backtest(strategy,candles,req.body.assumptions)});
@@ -15,5 +22,5 @@ app.get('/v1/bots/:id/decisions',async(req,reply)=>{if(!await requireScope(req,r
 app.get('/v1/tokens',async(req,reply)=>{if(!await requireScope(req,reply,'tokens:manage'))return;return(await db.query('SELECT id,name,scopes,created_at,revoked_at FROM agent_tokens WHERE owner=$1 ORDER BY created_at DESC',[req.identity.owner])).rows});
 app.post('/v1/tokens',async(req,reply)=>{if(!await requireScope(req,reply,'tokens:manage'))return;const {name,scopes}=req.body;if(typeof name!=='string'||name.length<1||name.length>64||!Array.isArray(scopes)||!scopes.length||!scopes.every(s=>['read','strategy:write','bots:control'].includes(s)))throw Error('Provide name and valid scopes');const id=randomUUID(),token='ts_'+randomBytes(32).toString('hex');await db.query('INSERT INTO agent_tokens(id,owner,name,hash,scopes) VALUES($1,$2,$3,$4,$5)',[id,req.identity.owner,name,hash(token),JSON.stringify(scopes)]);return {id,token,scopes}});
 app.delete('/v1/tokens/:id',async(req,reply)=>{if(!await requireScope(req,reply,'tokens:manage'))return;if(!uuid(req.params.id))throw Error('Invalid token ID');await db.query('UPDATE agent_tokens SET revoked_at=now() WHERE id=$1 AND owner=$2',[req.params.id,req.identity.owner]);return {revoked:true}});
-await app.listen({port:Number(process.env.PORT||4000),host:'0.0.0.0'});
+await app.listen({port:Number(process.env.PORT||4000),host:process.env.API_HOST||'0.0.0.0'});
 for(const signal of ['SIGINT','SIGTERM'])process.on(signal,async()=>{await app.close();await db?.end();process.exit(0)});

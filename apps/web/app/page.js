@@ -1,3 +1,311 @@
-"use client";
-import {requireApi} from './api-url';import {useState} from 'react';import {BotConsole,AgentConsole} from './workspace';import {template,backtest} from '@tailsmith/core';
-export default function Page(){const [tab,setTab]=useState('Studio'),[source,setSource]=useState(JSON.stringify(template,null,2)),[candles,setCandles]=useState([]),[result,setResult]=useState(null),[error,setError]=useState(''),[pool,setPool]=useState(''),[loading,setLoading]=useState(false);async function load(){setLoading(true);setError('');try{const r=await fetch(requireApi()+'/v1/candles?pool='+encodeURIComponent(pool));const d=await r.json();if(!r.ok)throw Error(d.error||'Request failed');setCandles(d.candles);setResult(null)}catch(e){setError(e.message)}finally{setLoading(false)}}function run(){try{setResult(backtest(JSON.parse(source),candles));setError('')}catch(e){setError(e.message)}}return <main><aside><a className="brand" href="/">◈ <b>Tailsmith</b></a><span className="eyebrow">WORKSPACE</span>{['Discover','Studio','Bots','Decisions','Agent'].map(t=><button className={tab===t?'selected':''} key={t} onClick={()=>setTab(t)}>{t}</button>)}<div className="asideBottom">SOLANA<br/><small>Strategy workbench · Preview</small></div></aside><section className="workspace"><header><span>Workspace / <strong>{tab}</strong></span><span className="pill">PAPER ENVIRONMENT</span></header><div className="heading"><div><span className="eyebrow">FORGE YOUR EDGE</span><h1>{tab==='Studio'?'From a signal to a strategy.':tab}</h1><p>Understand every entry. Account for every exit.</p></div><span className="badge">01 / Strategy lab</span></div><div className="notice">Testing preview · Current strategy workbench; Origami-style terminal is still in development. Paper trading only.</div>{error&&<div role="alert" className="error">{error}</div>}{(tab==='Studio'||tab==='Discover')&&<><div className="panel market"><div><h2>Choose your market</h2><p>Load real Solana pool history through CoinGecko.</p></div><label>Pool address<input value={pool} onChange={e=>setPool(e.target.value)} placeholder="Solana pool address"/></label><button className="primary" disabled={loading||!pool} onClick={load}>{loading?'Loading…':'Load candles'}</button></div><div className="grid"><section className="panel"><div className="panelHead"><h2>Strategy definition</h2><span>JSON · v1</span></div><p>Conditions evaluate price, indicators, and position state.</p><label className="sr" htmlFor="strategy">Strategy JSON</label><textarea id="strategy" spellCheck={false} value={source} onChange={e=>setSource(e.target.value)}/><div className="panelFoot"><span>{candles.length} candles loaded</span><button className="primary" onClick={run} disabled={!candles.length}>Run historical test</button></div></section><section className="panel"><div className="panelHead"><h2>Performance</h2><span>After modeled costs</span></div>{result?<><div className="stats"><div><small>Net P&L</small><h2>${result.summary.netPnl.toFixed(2)}</h2></div><div><small>Max drawdown</small><h2>{result.summary.maxDrawdown.toFixed(2)}%</h2></div><div><small>Closed trades</small><h2>{result.summary.closedTrades}</h2></div></div><svg viewBox="0 0 600 220" role="img" aria-label="Historical simulated equity"><path d={result.equity.map((p,i)=>{const vals=result.equity.map(x=>x.value),lo=Math.min(...vals),hi=Math.max(...vals);return (i?'L':'M')+(i/(vals.length-1)*580+10)+' '+(200-(p.value-lo)/(hi-lo||1)*180)}).join(' ')} fill="none" stroke="#78e2c3" strokeWidth="2"/></svg><p>30 bps fees + 50 bps slippage. Signals fill at the next candle open. Historical liquidity is not evaluated.</p></>:<div className="empty"><span>⌁</span><h2>Your hypothesis starts here.</h2><p>Load a pool and run a strategy to see its equity curve, costs, and decisions. No synthetic returns.</p></div>}</section></div></>}{tab==='Decisions'&&<section className="panel"><h2>Decision inspector</h2>{result?result.decisions.slice(-50).reverse().map(d=><details key={d.time}><summary>{new Date(d.time*1000).toLocaleString()} · {d.action.toUpperCase()} · {d.reason}</summary><pre>{JSON.stringify(d,null,2)}</pre></details>):<div className="empty">Run a historical test to inspect its decisions.</div>}</section>}{tab==='Bots'&&<BotConsole strategyText={source} pool={pool}/>} {tab==='Agent'&&<AgentConsole/>}<footer><a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">Data by CoinGecko API</a><span>Simulation results are estimates, not executed trades.</span></footer></section></main>}
+'use client';
+import { useEffect, useRef, useState } from 'react';
+import {
+  Bot,
+  ChartCandlestick,
+  Compass,
+  FileClock,
+  Terminal,
+  Search,
+  ChevronRight,
+  Activity,
+  ArrowLeft,
+} from 'lucide-react';
+import { template, backtest } from '@tailsmith/core';
+import { PoolPicker, TokenIcon, getMarket } from './pool-picker';
+import { BotConsole, AgentConsole } from './workspace';
+import { MarketChart, Results } from './charts';
+import { Strategy } from './strategy';
+
+const tabs = {
+  Studio: ChartCandlestick,
+  Discover: Compass,
+  Bots: Bot,
+  Decisions: FileClock,
+  Agent: Terminal,
+};
+const defaultMarket = {
+  name: 'SOL / USDC',
+  dex: 'Orca',
+  address: 'Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE',
+};
+const initial = JSON.stringify(template, null, 2);
+
+function Navigation({ tab, navigate, choose }) {
+  return (
+    <header>
+      <a className="brand" href="/" aria-label="Tailsmith home">
+        <svg width="30" height="30" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+          <path d="M1 6h30L21 16H11Z" fill="#c9b4ff" />
+          <path d="M11 16h10L11 29Z" fill="#8a5af5" />
+          <path d="M11 16 31 6 21 16Z" fill="#a581ff" />
+        </svg>
+        Tailsmith
+      </a>
+      <nav>
+        {Object.entries(tabs).map(([name, Icon]) => (
+          <button key={name} aria-current={name === tab ? 'page' : undefined} onClick={() => navigate(name)}>
+            <Icon />
+            {name}
+          </button>
+        ))}
+      </nav>
+      <button className="searchToggle" onClick={choose} aria-label="Search tickers">
+        <Search />
+        <span>Search ticker</span>
+        <kbd>/</kbd>
+      </button>
+      <span className="network">
+        <TokenIcon name="SOL" />
+        Solana
+      </span>
+      <span className="paper">
+        <i />
+        Paper trading
+      </span>
+    </header>
+  );
+}
+
+function Decisions({ result, market, back }) {
+  return (
+    <section className="panel inspector">
+      <div className="panelHead">
+        <h2>Decision history</h2>
+        <button onClick={back}>
+          <ArrowLeft /> Studio
+        </button>
+      </div>
+      {!result ? (
+        <p className="empty">Run a backtest to inspect its decisions.</p>
+      ) : (
+        <>
+          <p>{market.name} · Latest 50 signals · UTC</p>
+          {result.decisions
+            .slice(-50)
+            .reverse()
+            .map((d) => (
+              <details key={d.time}>
+                <summary>
+                  {new Date(d.time * 1000).toISOString().slice(0, 16).replace('T', ' ')} ·{' '}
+                  <b className={d.action === 'buy' ? 'up' : d.action === 'sell' ? 'down' : ''}>
+                    {d.action.toUpperCase()}
+                  </b>{' '}
+                  · {d.reason}
+                </summary>
+                <pre>{JSON.stringify(d, null, 2)}</pre>
+              </details>
+            ))}
+        </>
+      )}
+    </section>
+  );
+}
+
+export default function Page() {
+  const [tab, setTab] = useState('Studio');
+  const [source, setSource] = useState(initial);
+  const [market, setMarket] = useState(null);
+  const [result, setResult] = useState(null);
+  const [error, setError] = useState('');
+  const [loadError, setLoadError] = useState('');
+  const [loading, setLoading] = useState(defaultMarket.address);
+  const [search, setSearch] = useState(false);
+  const [runId, newRun] = useState(0);
+  const dialog = useRef(null);
+  const controller = useRef(null);
+  const edited = useRef(false);
+  const results = useRef(null);
+
+  function update(value) {
+    edited.current = true;
+    setSource(value);
+    setError('');
+    setResult(null);
+  }
+  function run() {
+    try {
+      setResult(backtest(JSON.parse(source), market.candles));
+      setError('');
+      newRun((n) => n + 1);
+      if (window.innerWidth <= 900) results.current.scrollIntoView({ block: 'start' });
+    } catch (e) {
+      setError(e.message);
+    }
+  }
+  function cancel() {
+    controller.current?.abort();
+    setLoading('');
+    setLoadError('');
+  }
+  function navigate(name) {
+    cancel();
+    setTab(name);
+    setSearch(false);
+    if (name === 'Studio' && !market) load(defaultMarket, true);
+    window.scrollTo(0, 0);
+  }
+  function choose() {
+    cancel();
+    if (tab === 'Discover') {
+      document.querySelector('.picker input')?.focus();
+      window.scrollTo(0, 0);
+      return;
+    }
+    setSearch(true);
+  }
+  function close() {
+    cancel();
+    setSearch(false);
+    if (tab === 'Studio' && !market) load(defaultMarket, true);
+  }
+  useEffect(() => {
+    if (search) {
+      dialog.current.showModal();
+      dialog.current.querySelector('input')?.focus();
+    } else dialog.current.close();
+  }, [search]);
+  useEffect(() => {
+    function shortcut(e) {
+      if (
+        e.key === '/' &&
+        !e.metaKey &&
+        !e.ctrlKey &&
+        !e.altKey &&
+        !document.querySelector('dialog[open]') &&
+        !e.target.matches('input,textarea,select,[contenteditable]')
+      ) {
+        e.preventDefault();
+        choose();
+      }
+    }
+    window.addEventListener('keydown', shortcut);
+    return () => window.removeEventListener('keydown', shortcut);
+  }, [tab]);
+
+  async function load(pool, first = false) {
+    controller.current?.abort();
+    const request = new AbortController();
+    controller.current = request;
+    const { signal } = request;
+    setLoadError('');
+    setLoading(pool.address);
+    try {
+      const path = '/v1/candles?pool=' + encodeURIComponent(pool.address);
+      const [data, metadata] = await Promise.all([
+        getMarket(path, signal),
+        first || pool === market
+          ? getMarket('/v1/pools?q=' + (first ? 'SOL%2FUSDC' : pool.address), signal).catch(() => null)
+          : null,
+      ]);
+      if (signal.aborted) return;
+      if (!data.candles.length) throw Error('No completed candles yet. Choose another market.');
+      const selected = metadata?.pools.find((row) => row.address === pool.address);
+      const next = { ...pool, ...selected, candles: data.candles };
+      setMarket(next);
+      setError('');
+      setResult(null);
+      setSearch(false);
+      setTab('Studio');
+      if (first && !edited.current && next.candles.length >= 16) {
+        try {
+          setResult(backtest(template, next.candles));
+        } catch (e) {
+          setError(e.message);
+        }
+      }
+      if (!first) window.scrollTo(0, 0);
+    } catch (e) {
+      if (!signal.aborted) setLoadError(e.message);
+    } finally {
+      if (!signal.aborted) setLoading('');
+    }
+  }
+  useEffect(() => {
+    load(defaultMarket, true);
+    return () => controller.current?.abort();
+  }, []);
+  const picker = { load, loading, loadError, clearError: () => setLoadError('') };
+  return (
+    <>
+      <Navigation tab={tab} choose={choose} navigate={navigate} />
+      <main>
+        {tab === 'Studio' ? (
+          <>
+            {loadError && !search && (
+              <div role="alert">
+                {loadError} <button onClick={() => load(market || defaultMarket, !market)}>Retry</button>
+              </div>
+            )}
+            <div className="studio">
+              {market ? (
+                <MarketChart market={market} choose={choose} busy={!!loading} reload={() => load(market)} />
+              ) : (
+                <div className="panel chart empty">
+                  <ChartCandlestick />
+                  <h2>{loading ? 'Loading SOL / USDC…' : 'Select a market'}</h2>
+                  <button className="outline" onClick={choose}>
+                    <Search />
+                    Search ticker
+                  </button>
+                </div>
+              )}
+              <Strategy
+                source={source}
+                update={update}
+                run={run}
+                completed={result && runId}
+                disabled={!market || market.candles.length < 16 || !!loading}
+                error={error}
+              />
+              <div className="resultBox" ref={results} aria-live="polite">
+                <Results
+                  key={runId}
+                  result={result}
+                  count={market?.candles.length || 0}
+                  inspect={() => navigate('Decisions')}
+                />
+              </div>
+            </div>
+          </>
+        ) : (
+          <div className="content">
+            {tab === 'Discover' && <PoolPicker {...picker} />}
+            {tab === 'Decisions' && (
+              <Decisions result={result} market={market} back={() => navigate('Studio')} />
+            )}
+            {tab === 'Bots' && (
+              <>
+                <button className="botMarket" onClick={choose}>
+                  <TokenIcon name={market?.name || 'SOL'} />
+                  {market ? market.name + ' · ' + market.dex : 'Select market'}
+                  <ChevronRight />
+                </button>
+                <BotConsole strategyText={source} pool={market?.address} />
+              </>
+            )}
+            {tab === 'Agent' && <AgentConsole />}
+          </div>
+        )}
+        <footer>
+          <a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">
+            <Activity />
+            Data by CoinGecko API
+          </a>
+          <span>Historical simulation · No real funds</span>
+        </footer>
+      </main>
+      <dialog
+        className="searchDialog"
+        ref={dialog}
+        aria-label="Switch market"
+        onCancel={close}
+        onClick={(e) => {
+          if (e.target === dialog.current) close();
+        }}
+      >
+        {search && <PoolPicker {...picker} close={close} />}
+      </dialog>
+    </>
+  );
+}

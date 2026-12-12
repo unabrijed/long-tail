@@ -10,7 +10,11 @@ For local TLS, set `DATABASE_SSL_CA_FILE` to the database root CA retrieved thro
 
 Run `npm run migrate`, then `npm run api`, `npm run worker`, and `npm run dev` in separate terminals. Local web runs on port 3000 and API on 4000. The worker remains alive independently of the browser.
 
-In Studio, load a Solana pool address and edit the strategy JSON. In Bots, enter your workspace token (held only in component memory), create a stopped bot, and start it. Refresh to inspect balances and decisions. Pause and stop cancel pending intents and preserve positions; they do not liquidate.
+Studio opens with the SOL/USDC market on Orca and a historical simulation of the RSI recovery strategy. Select the pair, press `/`, or open Discover to find another market. Search by ticker (`JUP`, `bonk`, `$WIF`) or pair (`SOL/USDC`). Choose a row, or press Enter when all exact ticker matches share a token mint. If different tokens use the same ticker, open the info button to check the mint and copy the pool address. Direct address input also works.
+
+Use Builder to edit the order size, exposure limit and entry or exit rules. Use JSON for nested conditions. Choose **Run backtest** to see performance, fills and decisions. The chart can group candles into 15-minute or hourly bars. Tests always use the full five-minute history.
+
+In Bots, enter your workspace token (held only in component memory), create a stopped bot, and start it. Refresh to inspect balances and decisions. Pause and stop cancel pending intents and preserve positions without liquidating them.
 
 ## Agent connection
 
@@ -28,11 +32,11 @@ Bot state and decision insertion commit atomically under a PostgreSQL row lock. 
 
 ## Tests
 
-`npm test` runs engine and authentication tests. Set `TEST_DATABASE_URL` to a dedicated hosted test database to also run real PostgreSQL/API/MCP integration coverage. Never use a production database for integration tests. The test creates and deletes its own records and launches an API on localhost:14567. `npm run build` validates the frontend.
+`npm test` runs engine, market data and authentication tests. Set `TEST_DATABASE_URL` to a dedicated test database to also run real PostgreSQL/API/MCP integration coverage. Never use a production database for integration tests. The test creates and deletes its own records and launches an API on localhost:14567. `npm run build` validates the frontend.
 
 ## Hosting
 
-Testing preview: https://tailsmith.vercel.app (Vercel authentication required). API: https://tailsmith-api-production.up.railway.app. The current UI is the strategy workbench; the Origami-style terminal is still pending. Web Analytics is enabled.
+Testing preview: https://tailsmith.vercel.app (Vercel authentication required). API: https://tailsmith-api-production.up.railway.app. Web Analytics is enabled.
 
 Vercel uses `apps/web` as root, `cd ../.. && npm ci` to install, and `npm run build` to build. `NEXT_PUBLIC_API_URL` points to the Railway API. Git production branch: `sacred`.
 
@@ -40,8 +44,8 @@ Railway hosts the API, worker, and Postgres with Railpack; no local Docker is re
 
 To test: sign into the protected Vercel preview, load a Solana pool in Studio, and run the historical test. In Bots, enter the `API_TOKEN` from your private local `.env`, create a paper bot, then start it. Stop it when finished. Tokens remain in memory and must be entered again after reload. No real wallet trades are enabled.
 
-Deployment verification: all 11 tests passed against the dedicated hosted test database; live health, authentication, CORS, and CoinGecko candle retrieval passed. Automated full-browser QA and live paper-fill verification remain pending.
+Deployment verification: all 11 tests passed against the dedicated test database; live health, authentication, CORS, and CoinGecko candle retrieval passed. The hosted preview needs a fresh deployment to exercise the new Studio and market discovery flow.
 
 ## Remaining scope
 
-Wallet sign-in, signed swaps, visual condition builder, additional indicators/templates, market discovery, independent historical-run persistence, executable paper quotes, browser QA, and Origami terminal parity remain. The app is not yet submission-ready.
+Wallet sign-in, signed swaps, additional indicators/templates, independent historical-run persistence, executable paper quotes and live paper-fill verification remain. The app is not yet submission-ready.
