@@ -19,6 +19,12 @@ export const db = process.env.DATABASE_URL
         : {}),
     })
   : null;
+// pg removes failed idle clients before emitting this event. Let the next
+// request reconnect without crashing the API or dumping connection details.
+db?.on('error', (error) => {
+  console.warn('Idle PostgreSQL connection lost', error.code || 'unknown');
+});
+
 export async function migrate() {
   if (!db) throw new Error('DATABASE_URL is required');
   await db.query(`

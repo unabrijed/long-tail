@@ -18,6 +18,18 @@ test(
       await isolated.close();
     });
     await migrate();
+    await t.test('the worker reconnects after losing an idle database connection', async (t) => {
+      const warning = t.mock.method(console, 'warn', () => {});
+      const client = await db.connect();
+      const pid = client.processID;
+      client.release();
+      client.emit('error', Object.assign(Error('private connection details'), { code: 'ECONNRESET' }));
+      assert.deepEqual(warning.mock.calls[0].arguments, ['Idle PostgreSQL connection lost', 'ECONNRESET']);
+      await workerCycle();
+      const { rows } = await db.query("SELECT pg_backend_pid() AS pid FROM worker_health WHERE id='paper'");
+      assert.equal(rows.length, 1);
+      assert.notEqual(rows[0].pid, pid);
+    });
     const pool = defaultMarket.address;
     const bad = 'A'.repeat(44);
     const bots = Array.from({ length: 55 }, (_, i) => ({
