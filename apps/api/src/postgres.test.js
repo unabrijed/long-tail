@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { spawn } from 'node:child_process';
-import { template } from '@tailsmith/core';
+import { template, backtest, candlesAt } from '@tailsmith/core';
 import { initialState, paperTick } from './paper.js';
 test(
   'Postgres persistence, transactional deduplication, API scopes and MCP protocol',
@@ -17,9 +17,14 @@ test(
         ...process.env,
         DATABASE_URL: process.env.TEST_DATABASE_URL,
         API_TOKEN: admin,
+        COINGECKO_API_KEY: 'fixture',
         PORT: String(port),
       };
-    const child = spawn(process.execPath, ['apps/api/src/server.js'], { env, stdio: 'ignore' });
+    const child = spawn(
+      process.execPath,
+      ['--import', './apps/api/test/mock-market.js', 'apps/api/src/server.js'],
+      { env, stdio: 'ignore' },
+    );
     const ids = [],
       tokenIds = [];
     let mcp;
@@ -118,6 +123,7 @@ test(
         pool: 'So11111111111111111111111111111111111111112',
         strategy: template,
         timeframe: '15m',
+        history: '2025-01-01..2025-01-30',
       };
       const issue = async (bound, scopes) => {
         const response = await request('/v1/tokens', 'POST', { name: 'bound-test', scopes, target: bound });
@@ -142,6 +148,31 @@ test(
         );
         const context = await remote.callTool({ name: 'get_context', arguments: {} });
         assert.deepEqual(JSON.parse(context.content[0].text).target, target);
+        const path = '/v1/candles?pool=' + target.pool + '&history=';
+        assert.equal((await request(path + '31d')).status, 400);
+        const stream = await fetch(new URL(path + target.history, endpoint), {
+          headers: { accept: 'application/x-ndjson' },
+        });
+        const lines = (await stream.text())
+          .trim()
+          .split('\n')
+          .map((row) => JSON.parse(row));
+        assert.equal(lines.length, 9);
+        assert.deepEqual(lines[0], { loaded: 1000, total: 8640 });
+        const candles = lines.at(-1).candles;
+        assert.equal(candles.length, 8640);
+        const run = async (args) => {
+          const reply = await remote.callTool({ name: 'backtest_strategy', arguments: args });
+          assert.equal(reply.isError, false);
+          return JSON.parse(reply.content[0].text);
+        };
+        const inherited = await run({});
+        assert.equal(inherited.context.history, target.history);
+        assert.equal(inherited.context.candleCount, 2880);
+        assert.deepEqual(inherited.summary, backtest(template, candlesAt(candles, '15m')).summary);
+        const override = await run({ timeframe: '5m', history: '7d' });
+        assert.equal(override.context.candleCount, 2016);
+        assert.equal(override.context.history, '7d');
         const rejected = await remote.callTool({
           name: 'backtest_strategy',
           arguments: { strategy: { ...template, orderUsd: 25 } },

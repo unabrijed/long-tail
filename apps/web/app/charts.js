@@ -1,8 +1,14 @@
 'use client';
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useMemo, useImperativeHandle } from 'react';
 import {
   ChartCandlestick,
   ChartLine,
+  Maximize2,
+  Minimize2,
+  MoveHorizontal,
+  ChevronsRight,
+  ArrowUpDown,
+  X,
   ChevronDown,
   RefreshCw,
   ChartSpline,
@@ -13,133 +19,88 @@ import { periods } from '@tailsmith/core';
 import { MarketInfo, TokenIcon, price, amount } from './pool-picker';
 import { Loading, Skeleton } from './loaders';
 
-const timeLabel = (t) => new Date(t * 1000).toISOString().slice(11, 16);
+import { HistoryControls, IndicatorMenu } from './chart-controls';
+import { minimumBars, strategyIndicators } from './chart-data';
+import { Plot } from './plot';
+import { historyLabel } from './history';
+
 const stamp = (t) => new Date(t * 1000).toISOString().slice(5, 16).replace('T', ' ');
 const color = (positive) => (positive ? 'var(--green)' : 'var(--red)');
 const usd = (n) => n.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
-function Plot({ bars, interval, line }) {
-  const box = useRef(null);
-  const [size, setSize] = useState({ width: 800, height: 320 });
-  const [cursor, point] = useState(null);
-  useEffect(() => {
-    const observer = new ResizeObserver(([entry]) =>
-      setSize({ width: entry.contentRect.width, height: entry.contentRect.height }),
-    );
-    observer.observe(box.current);
-    return () => observer.disconnect();
-  }, []);
 
-  const w = Math.max(120, size.width - 88),
-    h = Math.max(120, size.height - 30);
-  const data = bars.slice(-Math.max(25, Math.floor(w / 7)));
-  const high = Math.max(...data.map((c) => c[2])),
-    low = Math.min(...data.map((c) => c[3]));
-  const maxVolume = Math.max(1, ...data.map((c) => c[5]));
-  const dy = high - low || high * 0.001;
-  const stride = w / data.length;
-  const x = (i) => (i + 0.5) * stride;
-  const y = (n) => h * (0.11 + (0.65 * (high - n)) / dy);
-  const last = data.at(-1)[4];
-  const index = cursor == null ? null : Math.min(data.length - 1, Math.max(0, Math.floor(cursor / stride)));
-  const current = data[index] || data.at(-1);
-  const tint = color(last >= data.at(-1)[1]);
-  const ticks = Math.max(2, Math.floor(w / 110));
-  return (
-    <div className="plot" ref={box}>
-      <div className="ohlc">
-        {index !== null && <span>{stamp(current[0])}</span>}
-        {['O', 'H', 'L', 'C'].map((label, i) => (
-          <span key={label}>
-            {label} <b style={{ color: color(current[4] >= current[1]) }}>{price(current[i + 1])}</b>
-          </span>
-        ))}
-        <span>Vol {amount(current[5])}</span>
-      </div>
-      <svg
-        width="100%"
-        height="100%"
-        role="img"
-        aria-label={interval + ' USD price and volume'}
-        onPointerMove={(e) => point(e.clientX - e.currentTarget.getBoundingClientRect().left)}
-        onPointerLeave={() => point(null)}
-      >
-        {Array.from({ length: 5 }, (_, i) => {
-          const n = high - (dy * i) / 4;
-          return (
-            <g key={i}>
-              <line x1={0} x2={w} y1={y(n)} y2={y(n)} className="guide" />
-              {Math.abs(y(last) - y(n)) > 18 && (
-                <text x={w + 10} y={y(n) + 4}>
-                  {price(n)}
-                </text>
-              )}
-            </g>
-          );
-        })}
-        {Array.from({ length: ticks }, (_, i) => {
-          const at = Math.floor(((i + 0.5) * data.length) / ticks);
-          return (
-            <g key={i}>
-              <line className="guide" x1={x(at)} x2={x(at)} y1={25} y2={h} />
-              <text x={x(at)} y={h + 19} textAnchor="middle">
-                {interval === '1h' ? stamp(data[at][0]) : timeLabel(data[at][0])}
-              </text>
-            </g>
-          );
-        })}
-        {data.map(([t, o, hi, lo, c, v], i) => {
-          const fill = color(c >= o),
-            bw = Math.min(14, stride * 0.72),
-            volume = (v / maxVolume) * h * 0.18;
-          return (
-            <g key={t} fill={fill}>
-              {!line && (
-                <>
-                  <line stroke={fill} x1={x(i)} x2={x(i)} y1={y(hi)} y2={y(lo)} />
-                  <rect
-                    x={x(i) - bw / 2}
-                    y={y(Math.max(o, c))}
-                    width={bw}
-                    height={Math.max(1, Math.abs(y(c) - y(o)))}
-                  />
-                </>
-              )}
-              <rect x={x(i) - bw / 2} y={h - volume} width={bw} height={volume} opacity=".42" />
-            </g>
-          );
-        })}
-        {line && (
-          <polyline
-            fill="none"
-            stroke="var(--accent)"
-            strokeWidth="2"
-            points={data.map((c, i) => x(i) + ',' + y(c[4])).join(' ')}
-          />
-        )}
-        <line x1={0} x2={w} y1={y(last)} y2={y(last)} stroke={tint} strokeDasharray="3 4" opacity=".7" />
-        <rect x={w} y={y(last) - 10} width="86" height="20" rx="3" fill={tint} />
-        <text x={w + 43} textAnchor="middle" y={y(last) + 4} className="tag">
-          {price(last)}
-        </text>
-        {index !== null && (
-          <g stroke="var(--muted)" strokeDasharray="3 4">
-            <line x1={x(index)} x2={x(index)} y1={24} y2={h} />
-            <line x1={0} x2={w} y1={y(current[4])} y2={y(current[4])} />
-          </g>
-        )}
-      </svg>
-    </div>
+export function MarketChart({
+  market,
+  choose,
+  reload,
+  busy,
+  interval,
+  change,
+  bars,
+  history,
+  selectHistory,
+  progress,
+  cancel,
+  loadError,
+  retry,
+  result,
+  strategy,
+  chartRef,
+}) {
+  const panel = useRef(null);
+  const plot = useRef(null);
+  const [expanded, setExpanded] = useState(false);
+  const [overrides, setOverrides] = useState({});
+  const { defaults, thresholds } = useMemo(() => strategyIndicators(strategy), [strategy]);
+  const visible = useMemo(() => {
+    const settings = { ...defaults, ...overrides };
+    for (const [key, minimum] of Object.entries(minimumBars)) {
+      if (bars.length < minimum) settings[key] = false;
+    }
+    return settings;
+  }, [defaults, overrides, bars.length]);
+  function toggle(key) {
+    setOverrides((old) => ({ ...old, [key]: !visible[key] }));
+  }
+  useImperativeHandle(
+    chartRef,
+    () => ({
+      showFill(fill) {
+        if (!visible.trades) setOverrides((old) => ({ ...old, trades: true }));
+        panel.current.scrollIntoView({ block: 'nearest' });
+        requestAnimationFrame(() => plot.current?.jump(fill.time));
+      },
+    }),
+    [visible.trades],
   );
-}
+  useEffect(() => {
+    if (!expanded) return;
+    const siblings = document.querySelectorAll('header, .strategy, .resultBox, footer');
+    siblings.forEach((node) => {
+      node.inert = true;
+    });
+    function exit(event) {
+      if (event.key === 'Escape' && !document.querySelector('dialog[open]')) setExpanded(false);
+    }
+    window.addEventListener('keydown', exit);
+    return () => {
+      siblings.forEach((node) => {
+        node.inert = false;
+      });
+      window.removeEventListener('keydown', exit);
+    };
+  }, [expanded]);
 
-export function MarketChart({ market, choose, reload, busy, interval, change, bars }) {
-  const [line, setLine] = useState(false);
   const { candles = [] } = market;
   const last = candles.at(-1);
+  const fixed = history.includes('..');
   const day = candles.find((c) => c[0] === last[0] - 86400);
   const pct = day ? (last[4] / day[4] - 1) * 100 : null;
   return (
-    <section className="panel chart">
+    <section
+      className={'panel chart' + (expanded ? ' expandedChart' : '')}
+      ref={panel}
+      aria-label="Market chart"
+    >
       <div className="quote">
         <button className="marketButton" onClick={choose}>
           <TokenIcon name={market.name} />
@@ -152,11 +113,15 @@ export function MarketChart({ market, choose, reload, busy, interval, change, ba
         {last ? (
           <div className="lastPrice">
             <strong>${price(last[4])}</strong>
-            {day && (
-              <small style={{ color: color(pct >= 0) }}>
-                {pct >= 0 ? '+' : ''}
-                {pct.toFixed(2)}% <span>24h</span>
-              </small>
+            {fixed ? (
+              <small>Historical close</small>
+            ) : (
+              day && (
+                <small style={{ color: color(pct >= 0) }}>
+                  {pct >= 0 ? '+' : ''}
+                  {pct.toFixed(2)}% <span>24h</span>
+                </small>
+              )
             )}
           </div>
         ) : (
@@ -165,13 +130,13 @@ export function MarketChart({ market, choose, reload, busy, interval, change, ba
             <Skeleton width={54} />
           </div>
         )}
-        {(!last || market.volume24hUsd != null) && (
+        {!fixed && (!last || market.volume24hUsd != null) && (
           <div className="metric">
             <small>24h volume</small>
             {last ? amount(market.volume24hUsd) : <Skeleton width={58} height={14} />}
           </div>
         )}
-        {(!last || market.liquidityUsd != null) && (
+        {!fixed && (!last || market.liquidityUsd != null) && (
           <div className="metric">
             <small>Liquidity</small>
             {last ? amount(market.liquidityUsd) : <Skeleton width={54} height={14} />}
@@ -179,7 +144,7 @@ export function MarketChart({ market, choose, reload, busy, interval, change, ba
         )}
         <MarketInfo market={market} />
       </div>
-      <div className="toolbar">
+      <div className="toolbar" role="group" aria-label="Chart tools">
         {Object.keys(periods).map((period) => (
           <button key={period} aria-pressed={period === interval} onClick={() => change(period)}>
             {period}
@@ -189,25 +154,59 @@ export function MarketChart({ market, choose, reload, busy, interval, change, ba
         <button
           title="Candlesticks"
           aria-label="Candlesticks"
-          aria-pressed={!line}
-          onClick={() => setLine(false)}
+          aria-pressed={!visible.line}
+          onClick={() => setOverrides({ ...overrides, line: false })}
         >
           <ChartCandlestick />
         </button>
-        <button title="Line chart" aria-label="Line chart" aria-pressed={line} onClick={() => setLine(true)}>
+        <button
+          title="Line chart"
+          aria-label="Line chart"
+          aria-pressed={visible.line}
+          onClick={() => setOverrides({ ...overrides, line: true })}
+        >
           <ChartLine />
         </button>
-        <small>
-          {!last ? (
-            <Skeleton width={56} />
-          ) : busy ? (
-            <Loading>Updating</Loading>
-          ) : (
-            timeLabel(last[0] + 300) + ' UTC'
-          )}
-        </small>
+        <span className="divider" />
+        <IndicatorMenu
+          visible={visible}
+          barCount={bars.length}
+          toggle={toggle}
+          result={result}
+          restore={() => setOverrides({ line: visible.line })}
+        />
         <button
-          disabled={busy}
+          className="tradesToggle"
+          title="Simulated fills"
+          aria-label="Simulated fills"
+          aria-pressed={visible.trades && !!result}
+          disabled={!result}
+          onClick={() => toggle('trades')}
+        >
+          <ArrowUpDown /> Fills
+        </button>
+        <span className="toolGap" />
+        <button
+          title="Fit history (Home)"
+          aria-label="Fit history"
+          disabled={!bars.length}
+          onClick={() => plot.current?.fit()}
+        >
+          <MoveHorizontal />
+          <span>Fit</span>
+        </button>
+        <button
+          title="Go to latest (End)"
+          aria-label="Go to latest"
+          disabled={!bars.length}
+          onClick={() => plot.current?.latest()}
+        >
+          <ChevronsRight />
+          <span>Latest</span>
+        </button>
+        <span className="divider" />
+        <button
+          disabled={busy || !last}
           aria-busy={busy}
           title="Refresh market"
           aria-label="Refresh market"
@@ -215,54 +214,62 @@ export function MarketChart({ market, choose, reload, busy, interval, change, ba
         >
           <RefreshCw />
         </button>
+        <button
+          title={expanded ? 'Exit fullscreen' : 'Fullscreen'}
+          aria-label={expanded ? 'Exit fullscreen' : 'Fullscreen'}
+          onClick={() => setExpanded(!expanded)}
+        >
+          {expanded ? <Minimize2 /> : <Maximize2 />}
+        </button>
       </div>
+      {loadError && (
+        <div className="chartError" role="alert">
+          {loadError} <button onClick={retry}>Retry</button>
+        </div>
+      )}
       {!last ? (
         <div className="plot pendingPlot">
           <Loading emblem>Loading price history</Loading>
         </div>
       ) : bars.length ? (
-        <Plot interval={interval} bars={bars} line={line} />
+        <Plot
+          plotRef={plot}
+          bars={bars}
+          interval={interval}
+          identity={[market.address, history, interval].join('/')}
+          visible={visible}
+          result={result}
+          thresholds={thresholds}
+        />
       ) : (
         <p className="empty">No complete {interval} candles yet. Try a shorter interval.</p>
+      )}
+      {busy && progress && last ? (
+        <div className="chartProgress">
+          <Loading>
+            {progress.selection === history ? 'Updating' : 'Loading ' + historyLabel(progress.selection)}
+          </Loading>
+          {!!progress.total && (
+            <progress value={progress.loaded} max={progress.total} aria-label="Loading candles" />
+          )}
+          <button onClick={cancel}>
+            <X /> Cancel
+          </button>
+        </div>
+      ) : (
+        <HistoryControls
+          bars={bars}
+          history={history}
+          partial={market.partial}
+          busy={busy || !last}
+          select={selectHistory}
+        />
       )}
     </section>
   );
 }
 
-function Equity({ result }) {
-  const values = result.equity.map((row) => row.value);
-  const lo = Math.min(...values),
-    hi = Math.max(...values);
-  const d = values
-    .map(
-      (v, i) =>
-        (i ? 'L' : 'M') +
-        (i * 800) / (values.length - 1) +
-        ' ' +
-        (hi === lo ? 46 : 86 - ((v - lo) / (hi - lo)) * 80),
-    )
-    .join(' ');
-  return (
-    <div className="equity">
-      <svg preserveAspectRatio="none" viewBox="0 0 800 96" role="img" aria-label="Simulated equity in USD">
-        <defs>
-          <linearGradient id="area" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="var(--accent)" stopOpacity=".34" />
-            <stop offset="100%" stopColor="var(--accent)" stopOpacity="0" />
-          </linearGradient>
-        </defs>
-        <path d={d + 'L800 96H0Z'} fill="url(#area)" />
-        <path d={d} fill="none" stroke="var(--accent)" strokeWidth="1.7" vectorEffect="non-scaling-stroke" />
-      </svg>
-      <div className="row">
-        <small>{stamp(result.equity[0].time)} UTC</small>
-        <small>{stamp(result.equity.at(-1).time)} UTC</small>
-      </div>
-    </div>
-  );
-}
-
-export function Results({ result, inspect, count, interval, label, connect, pending }) {
+export function Results({ result, inspect, count, interval, label, connect, pending, jump }) {
   const [tab, set] = useState('Performance');
   const summary = result?.summary;
   return (
@@ -290,7 +297,6 @@ export function Results({ result, inspect, count, interval, label, connect, pend
               </div>
             ))}
           </div>
-          <div className="equity pendingPlot" />
           <div className="model">
             <Skeleton width="56%" />
           </div>
@@ -328,7 +334,6 @@ export function Results({ result, inspect, count, interval, label, connect, pend
               <strong>{usd(result.equity.at(-1).value)}</strong>
             </div>
           </div>
-          <Equity result={result} />
         </>
       ) : (
         <div className="fills">
@@ -341,16 +346,22 @@ export function Results({ result, inspect, count, interval, label, connect, pend
                   <th>Price</th>
                   <th>Quantity</th>
                   <th>Fee</th>
+                  <th>Realized P&amp;L</th>
                 </tr>
               </thead>
               <tbody>
                 {result.fills.toReversed().map((f) => (
-                  <tr key={f.time}>
-                    <td>{stamp(f.time)}</td>
+                  <tr key={f.time} onClick={() => jump(f)}>
+                    <td>
+                      <button aria-label={'Show ' + f.side + ' at ' + stamp(f.time) + ' UTC on chart'}>
+                        {stamp(f.time)} <ArrowRight />
+                      </button>
+                    </td>
                     <td className={f.side === 'buy' ? 'up' : 'down'}>{f.side}</td>
                     <td>{price(f.price)}</td>
                     <td>{price(f.quantity)}</td>
                     <td>{usd(f.fee)}</td>
+                    <td>{f.pnl == null ? '—' : usd(f.pnl)}</td>
                   </tr>
                 ))}
               </tbody>

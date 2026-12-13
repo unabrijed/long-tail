@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from 'node:util';
-import { validate, periods } from '@tailsmith/core';
+import { validate, periods, historyWindow } from '@tailsmith/core';
 import { validAddress } from './market.js';
 
 export function tokenTarget(input) {
@@ -13,6 +13,10 @@ export function tokenTarget(input) {
     if (typeof input.market === 'string') target.market = input.market.slice(0, 160);
   }
   if ('strategy' in input) target.strategy = validate(input.strategy);
+  if ('history' in input) {
+    historyWindow(input.history);
+    target.history = input.history;
+  }
   if ('timeframe' in input) {
     if (typeof input.timeframe !== 'string' || !Object.hasOwn(periods, input.timeframe))
       throw Error('Invalid timeframe');

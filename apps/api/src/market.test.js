@@ -75,10 +75,14 @@ test('a pool address search preserves case and does not share cached data with c
       return Response.json({ data: [] });
     }
     assert.equal(url.pathname, '/api/v3/onchain/networks/solana/pools/' + address + '/ohlcv/minute');
-    return Response.json({ data: { attributes: { ohlcv_list: [[Date.now() / 1000], [600], [300]] } } });
+    const ohlcv_list = [Math.floor(Date.now() / 1000), 600, 300].map((time) => [time, 1, 1, 1, 1, 0]);
+    return Response.json({ data: { attributes: { ohlcv_list } } });
   });
   await poolsFor(address);
-  assert.deepEqual((await candlesFor(address)).candles, [[300], [600]]);
+  assert.deepEqual(
+    (await candlesFor(address)).candles.map((c) => c[0]),
+    [300, 600],
+  );
 });
 
 test('ticker queries share a cache key, match the base symbol exactly and distinguish separate mints', async (t) => {
@@ -117,11 +121,11 @@ test('ticker queries share a cache key, match the base symbol exactly and distin
   assert.equal(result.ticker, 'JUP');
   assert.deepEqual(
     result.pools.map((p) => p.address[0]),
-    ['F', 'G', 'E']
+    ['F', 'G', 'E'],
   );
   assert.deepEqual(
     result.pools.map((p) => p.token.mint),
-    [listed.attributes.address, listed.attributes.address, other.attributes.address]
+    [listed.attributes.address, listed.attributes.address, other.attributes.address],
   );
   assert.deepEqual(await poolsFor('JuP'), result);
   assert.equal(fetch.mock.callCount(), 1);
@@ -131,9 +135,79 @@ test('name searches still show related pools without enabling a ticker shortcut'
   mockMarket(t, () =>
     Response.json({
       data: [{ id: 'solana_' + address, attributes: { address, name: 'SOL / USDC' } }],
-    })
+    }),
   );
   const result = await poolsFor('solana');
   assert.equal(result.ticker, undefined);
   assert.equal(result.pools[0].address, address);
+});
+
+test('historical pages share cache, remove overlaps, clip dates and report progress', async (t) => {
+  const start = Date.parse('2024-06-01') / 1000;
+  const end = start + 30 * 86400;
+  const fetch = mockMarket(t, (url) => {
+    const cursor = Number(url.searchParams.get('before_timestamp')) + 1;
+    assert.equal(url.searchParams.get('limit'), '1000');
+    assert.equal(url.searchParams.get('include_empty_intervals'), 'true');
+    assert.equal(cursor, end - 999 * 300 * fetch.mock.callCount());
+    const ohlcv_list = Array.from({ length: 1000 }, (_, i) => [cursor - i * 300, 10, 11, 9, 10, 0]);
+    return Response.json({ data: { attributes: { ohlcv_list } } });
+  });
+  const progress = [];
+  const history = '2024-06-01..2024-06-30';
+  const results = await Promise.all([
+    candlesFor(address, history, { onProgress: (p) => progress.push(p) }),
+    candlesFor(address, history),
+  ]);
+  assert.deepEqual(results[0], results[1]);
+  assert.equal(fetch.mock.callCount(), 9);
+  assert.equal(results[0].candles.length, 8640);
+  assert.equal(results[0].partial, false);
+  assert.ok(results[0].candles.every(([time], i) => time === start + i * 300));
+  assert.deepEqual(progress[0], { loaded: 999, total: 8640 });
+  await candlesFor(address, history);
+  assert.equal(fetch.mock.callCount(), 9);
+});
+
+test('reject invalid windows before fetching and stop paging when cancelled', async (t) => {
+  const request = new AbortController();
+  const fetch = mockMarket(t, (url) => {
+    const end = Number(url.searchParams.get('before_timestamp')) + 1;
+    const ohlcv_list = Array.from({ length: 1000 }, (_, i) => [end - (i + 1) * 300, 10, 11, 9, 10, 0]);
+    return Response.json({ data: { attributes: { ohlcv_list } } });
+  });
+  await assert.rejects(candlesFor(address, '31d'), /30d/);
+  await assert.rejects(
+    candlesFor(address, '7d', {
+      onProgress: () => request.abort(),
+      signal: request.signal,
+    }),
+    { name: 'AbortError' },
+  );
+  assert.equal(fetch.mock.callCount(), 1);
+});
+
+test('short history for a young pool is returned without inventing earlier bars', async (t) => {
+  const fetch = mockMarket(t, (url) => {
+    const cursor = Number(url.searchParams.get('before_timestamp')) + 1;
+    const ohlcv_list = [0, 1, 1, 2].map((i) => [cursor - i * 300, 1, 1, 1, 1, 0]);
+    return Response.json({ data: { attributes: { ohlcv_list } } });
+  });
+  const data = await candlesFor('X'.repeat(43), '14d');
+  assert.equal(data.partial, true);
+  assert.equal(data.candles.length, 2);
+  assert.equal(fetch.mock.callCount(), 1);
+});
+
+test('bad OHLCV data is rejected before caching and can be retried', async (t) => {
+  let valid = false;
+  mockMarket(t, () =>
+    Response.json({
+      data: { attributes: { ohlcv_list: [[300, 1, 1, 1, valid ? 1 : null, 1]] } },
+    }),
+  );
+  const pool = 'T'.repeat(43);
+  await assert.rejects(candlesFor(pool), /Invalid candle/);
+  valid = true;
+  assert.equal((await candlesFor(pool)).candles.length, 1);
 });

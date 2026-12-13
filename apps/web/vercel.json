@@ -1,0 +1,4 @@
+{
+  "installCommand": "cd ../.. && yarn install --frozen-lockfile",
+  "buildCommand": "yarn build"
+}

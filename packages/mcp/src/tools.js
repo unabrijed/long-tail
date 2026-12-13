@@ -58,7 +58,17 @@ export function createServer(request, scopes) {
   server.tool(
     'backtest_strategy',
     'Backtest completed candles using the connection’s timeframe or 5m by default. Call with {} for a bound market and strategy, or use get_context to check required inputs. Returns summary and up to ten recent fills.',
-    { ...target, timeframe: z.enum(['5m', '15m', '1h']).optional() },
+    {
+      ...target,
+      timeframe: z.enum(['5m', '15m', '1h']).optional(),
+      history: z
+        .string()
+        .max(22)
+        .optional()
+        .describe(
+          'Use the connection default, or override with recent, 1d to 30d, or YYYY-MM-DD..YYYY-MM-DD (inclusive UTC dates, up to 30 days).',
+        ),
+    },
     (args) => call('/v1/backtests', 'POST', { ...args, detail: 'summary' }),
   );
   return server;

@@ -1,22 +1,27 @@
 {
   "name": "tailsmith",
   "private": true,
+  "packageManager": "yarn@1.22.22",
   "type": "module",
   "workspaces": [
     "apps/*",
     "packages/*"
   ],
   "scripts": {
-    "dev": "npm run dev -w @tailsmith/web",
-    "api": "npm run dev -w @tailsmith/api",
-    "worker": "npm run worker -w @tailsmith/api",
-    "build": "npm run build -w @tailsmith/web",
+    "dev": "yarn workspace @tailsmith/web dev",
+    "api": "yarn workspace @tailsmith/api dev",
+    "worker": "yarn workspace @tailsmith/api worker",
+    "build": "yarn workspace @tailsmith/web build",
     "test": "node --test packages/core/src/*.test.js apps/api/src/*.test.js",
-    "migrate": "npm run migrate -w @tailsmith/api",
+    "test:charts": "playwright test",
+    "migrate": "yarn workspace @tailsmith/api migrate",
     "mcp": "node packages/mcp/src/index.js",
     "start": "node scripts/start.mjs"
   },
   "engines": {
     "node": ">=22"
+  },
+  "devDependencies": {
+    "playwright": "1.65.2"
   }
 }

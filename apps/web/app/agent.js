@@ -5,6 +5,7 @@ import { ArrowLeft, Check, Copy, Plug, ShieldCheck, KeyRound, RefreshCw } from '
 import { apiBase, requireApi } from './api-url';
 import { KeyInput, useApi, StudioChoices, readStrategy } from './workspace';
 import { ActionButton } from './loaders';
+import { historyLabel } from './history';
 
 function CopyValue({ value, label }) {
   const [status, setStatus] = useState('');
@@ -87,7 +88,12 @@ function Configuration() {
 
 function describe(target) {
   if (!target) return 'All workspace markets and strategies';
-  return [target.market || 'Any market', target.strategy?.name || 'Any strategy', target.timeframe]
+  return [
+    target.market || 'Any market',
+    target.strategy?.name || 'Any strategy',
+    target.timeframe,
+    target.history && historyLabel(target.history),
+  ]
     .filter(Boolean)
     .join(' · ');
 }
@@ -119,7 +125,7 @@ async function testConnection(token, onInitialized) {
   return JSON.parse(result.content[0].text);
 }
 
-export function AgentConsole({ market, source, interval, choose, edit }) {
+export function AgentConsole({ market, source, interval, history, choose, edit }) {
   const { token, setToken, error, setError, api, act, busy } = useApi();
   const [tokens, setTokens] = useState(null);
   const [issued, setIssued] = useState(null);
@@ -136,6 +142,7 @@ export function AgentConsole({ market, source, interval, choose, edit }) {
     ...(bindMarket && market ? { pool: market.address, market: market.name + ' · ' + market.dex } : {}),
     ...(bindStrategy ? { strategy } : {}),
     timeframe: interval,
+    history,
   };
   async function refresh() {
     setTokens(await api('/v1/tokens'));
@@ -218,7 +225,7 @@ export function AgentConsole({ market, source, interval, choose, edit }) {
               bindStrategy={bindStrategy}
             />
             <p>
-              Backtests default to {interval}.{' '}
+              Backtests default to {interval} candles · {historyLabel(history)}.{' '}
               {bindStrategy && 'Issue a new token to include later strategy edits.'}
             </p>
             <label>

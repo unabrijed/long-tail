@@ -6,15 +6,23 @@ Solana strategy workbench with historical simulation, persistent paper bots, and
 
 The existing `@tailsmith` package scope, `TAILSMITH_*` environment variables and hosting URLs remain in use for compatibility.
 
-Use Node 22+ and `npm ci`. Copy `.env.example` to `.env` and configure Railway Postgres `DATABASE_PUBLIC_URL` as local `DATABASE_URL`, a random `API_TOKEN`, and your CoinGecko Analyst key. Keep `.env` private.
+Use Node 22+ and Yarn 1.22.22. Install with `yarn install --frozen-lockfile` from the workspace root. Copy `.env.example` to `.env` and configure Railway Postgres `DATABASE_PUBLIC_URL` as local `DATABASE_URL`, a random `API_TOKEN`, and your CoinGecko Analyst key. Keep `.env` private.
 
 For local TLS, set `DATABASE_SSL_CA_FILE` to the database root CA retrieved through authenticated Railway SSH and `DATABASE_SSL_SERVERNAME=postgres.railway.internal`. The app verifies the certificate chain and certified internal hostname through the public TCP proxy. The current checkout is already configured in ignored `.env` and `.local/`.
 
-Run `npm run migrate`, then `npm run api`, `npm run worker`, and `npm run dev` in separate terminals. Local web runs on port 3000 and API on 4000. The worker remains alive independently of the browser.
+Run `yarn migrate`, then `yarn api`, `yarn worker`, and `yarn dev` in separate terminals. Local web runs on port 3000 and API on 4000. The worker remains alive independently of the browser.
 
 Studio opens with the SOL/USDC market on Orca and a historical simulation of the RSI recovery strategy. Select the pair, press `/`, or open Discover to find another market. Search by ticker (`JUP`, `bonk`, `$WIF`) or pair (`SOL/USDC`). Choose a row, or press Enter when all exact ticker matches share a token mint. If different tokens use the same ticker, open the info button to check the mint and copy the pool address. Direct address input also works.
 
-Use Builder to edit the order size, exposure limit and entry or exit rules. Use JSON for nested conditions. Choose **Run backtest** to see performance, fills and decisions. Studio and agent backtests use completed 5m, 15m or 1h bars. Longer bars include only full UTC-aligned groups of five-minute candles. The chart shows the most recent bars while the backtest uses the full loaded history. Paper bots continue to use 5m candles.
+Use Builder to edit the order size, exposure limit and entry or exit rules. Use JSON for nested conditions. Choose **Run backtest** to see performance, fills and decisions. Studio and agent backtests use completed 5m, 15m or 1h bars. Longer bars include only full UTC-aligned groups of five-minute candles. Paper bots continue to use 5m candles.
+
+### Explore a backtest
+
+**Recent** uses the latest page of up to 1,000 five-minute candles. Choose 7D, 14D, 30D or **Custom** to change the simulation period. Custom accepts 1–30 rolling days or a UTC date range of up to 30 days, including both dates. Young pools may have fewer bars. A full 30-day load takes about nine CoinGecko pages. Cancelling keeps the previous period.
+
+Drag to pan, scroll or pinch to zoom, and hover or long-press to inspect the same candle across price, RSI and equity. Drag pane dividers to resize. **Fit** shows the entire run. **Latest** and double-click restore the recent view. With the plot focused, use the left and right arrows, +/−, Home and End. Zooming only changes the view.
+
+**Indicators** controls volume, EMA 9/21, RSI 14, simulated fills and equity. Arrows mark executed fills. Select a row in **Fills** to jump to the candle and see its price, quantity, fee and realized P&L. Strategy edits clear previous simulation results until you run again.
 
 In Bots, enter your workspace token (held only in component memory), create a stopped bot, and start it. Refresh to inspect balances and decisions. Pause and stop cancel pending intents and preserve positions without liquidating them.
 
@@ -25,7 +33,9 @@ In Bots, enter your workspace token (held only in component memory), create a st
 3. Save the issued token privately and select **Test connection**. This checks the hosted MCP endpoint and confirms the stored target. It cannot check a local client’s configuration.
 4. Set `BONSAI_AGENT_TOKEN` in the environment of the client process. Copy the matching configuration from Agent into [Codex](https://developers.openai.com/codex/mcp/) or [Claude Code](https://code.claude.com/docs/en/mcp), then restart the client. The hosted transport uses Streamable HTTP at `/mcp` with the issued bearer token. Keep the workspace token out of agent settings.
 
-Call `get_context` to inspect the snapshot. When both market and strategy are bound, call `backtest_strategy` with `{}`. Otherwise supply the missing strategy or a pool selected via `search_markets`. An optional `timeframe` overrides the default backtest interval. Market discovery is public. Private bots, decisions, control commands, and simulations are limited to the bound market and strategy. Changes in Studio do not modify existing snapshots. Revoke old credentials from Agent.
+Call `get_context` to inspect the snapshot. When both market and strategy are bound, call `backtest_strategy` with `{}`. Otherwise supply the missing strategy or a pool selected via `search_markets`. An optional `timeframe` overrides the default interval. New connections inherit the Studio period. Existing credentials default to `recent`. Market discovery is public. Private bots, decisions, control commands, and simulations are limited to the bound market and strategy. Changes in Studio do not modify existing snapshots. Revoke old credentials from Agent.
+
+The optional `history` string is shared by the `GET /v1/candles` query, `POST /v1/backtests` body, agent target and `backtest_strategy` arguments. Pass `recent`, `1d` through `30d`, or dates like `2025-01-01..2025-01-30`. The candles endpoint returns JSON by default. With `Accept: application/x-ndjson`, it streams progress records with `loaded` and `total`, followed by the completed response or an `error` record.
 
 The local stdio adapter remains available via `node packages/mcp/src/index.js` with `TAILSMITH_API_URL` and `TAILSMITH_API_TOKEN`. Agent tokens cannot issue credentials or execute real transactions.
 
@@ -41,15 +51,17 @@ Bot state and decision insertion commit atomically under a PostgreSQL row lock. 
 
 ## Tests
 
-`npm test` runs engine, market data and authentication tests. Set `TEST_DATABASE_URL` to a dedicated test database to also run real PostgreSQL/API/MCP integration coverage. Never use a production database for integration tests. The test creates and deletes its own records and launches an API on localhost:14567. `npm run build` validates the frontend.
+`yarn test` runs engine, market data and authentication tests. Set `TEST_DATABASE_URL` to a dedicated test database to also run real PostgreSQL/API/MCP integration coverage. Never use a production database for integration tests. The test creates and deletes its own records and launches an API on localhost:14567. `yarn build` validates the frontend.
+
+Run `yarn playwright install chromium` once, then `yarn test:charts` to test Studio with deterministic candle fixtures and no CoinGecko key. The suite launches a web server on port 3145 unless `CHART_TEST_URL` points to an existing Studio server with an API URL configured.
 
 ## Hosting
 
 Testing preview: https://tailsmith.vercel.app. API: https://tailsmith-api-production.up.railway.app. Web Analytics is enabled.
 
-Vercel uses `apps/web` as root, `cd ../.. && npm ci` to install, and `npm run build` to build. `NEXT_PUBLIC_API_URL` points to the Railway API. Git production branch: `sacred`.
+Vercel uses `apps/web` as root. Its checked-in configuration installs with `cd ../.. && yarn install --frozen-lockfile` and builds with `yarn build`. `NEXT_PUBLIC_API_URL` points to the Railway API. Git production branch: `sacred`.
 
-Railway hosts the API, worker, and Postgres with Railpack; no local Docker is required. Both services run `npm start`: set `TAILSMITH_SERVICE=api` for API (migrations run at startup), and `TAILSMITH_SERVICE=worker` for the worker. Both need `DATABASE_URL` referencing the Railway private Postgres URL, `COINGECKO_API_KEY`, inline `DATABASE_SSL_CA`, and `DATABASE_SSL_SERVERNAME=postgres.railway.internal`; API also needs `API_TOKEN` and `WEB_ORIGIN=https://tailsmith.vercel.app`. `/health` reports database connectivity and worker heartbeat.
+Railway hosts the API, worker, and Postgres with Railpack; no local Docker is required. Both services run `yarn start`: set `TAILSMITH_SERVICE=api` for API (migrations run at startup), and `TAILSMITH_SERVICE=worker` for the worker. Both need `DATABASE_URL` referencing the Railway private Postgres URL, `COINGECKO_API_KEY`, inline `DATABASE_SSL_CA`, and `DATABASE_SSL_SERVERNAME=postgres.railway.internal`; API also needs `API_TOKEN` and `WEB_ORIGIN=https://tailsmith.vercel.app`. `/health` reports database connectivity and worker heartbeat.
 
 Vercel follows Git pushes. Railway uses a separate deployment. For API changes, run `railway up --service tailsmith-api --environment production` from the project root. Verify the release with `/health`, `/v1/pools?q=JUP` and an authenticated MCP check before publishing a frontend that depends on it. The linked Railway service may be the worker, so specify the API service explicitly.
 

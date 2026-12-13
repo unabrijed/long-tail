@@ -3,7 +3,8 @@ import { handleMcp } from '@tailsmith/mcp';
 import Fastify from 'fastify';
 import cors from '@fastify/cors';
 import { randomUUID, randomBytes } from 'node:crypto';
-import { validate, backtest, candlesAt } from '@tailsmith/core';
+import { PassThrough } from 'node:stream';
+import { validate, backtest, candlesAt, historyWindow, periods } from '@tailsmith/core';
 import { db } from './store.js';
 import { candlesFor, poolsFor, validAddress } from './market.js';
 import { initialState } from './paper.js';
@@ -84,8 +85,22 @@ app.get('/v1/pools', async (req, reply) => {
 app.get('/v1/candles', async (req, reply) => {
   if (!validAddress(req.query.pool))
     return reply.code(400).send({ error: 'Valid Solana pool address required' });
+  const { pool, history } = req.query;
+  historyWindow(history);
+  if (req.headers.accept === 'application/x-ndjson') {
+    const stream = new PassThrough();
+    const request = new AbortController();
+    stream.once('close', () => request.abort());
+    const write = (value) => stream.write(JSON.stringify(value) + '\n');
+    candlesFor(pool, history, { signal: request.signal, onProgress: write })
+      .then(write, (error) => {
+        if (!request.signal.aborted) write({ error: error.message });
+      })
+      .finally(() => stream.end());
+    return reply.type('application/x-ndjson').header('Cache-Control', 'no-store').send(stream);
+  }
   try {
-    return await candlesFor(req.query.pool);
+    return await candlesFor(pool, history);
   } catch (e) {
     return reply.code(503).send({ error: e.message });
   }
@@ -125,7 +140,11 @@ app.post('/v1/backtests', async (req, reply) => {
   if (!(await requireScope(req, reply, 'read'))) return;
   const { strategy, pool } = resolveTarget(req.body, req.identity.target);
   const timeframe = req.body?.timeframe ?? req.identity.target?.timeframe ?? '5m';
-  const candles = candlesAt((await candlesFor(pool)).candles, timeframe);
+  if (typeof timeframe !== 'string' || !Object.hasOwn(periods, timeframe)) throw Error('Invalid timeframe');
+  const history =
+    req.body?.history === undefined ? (req.identity.target?.history ?? 'recent') : req.body.history;
+  const data = await candlesFor(pool, history);
+  const candles = candlesAt(data.candles, timeframe);
   if (candles.length < 16)
     throw Error(
       'Not enough complete ' +
@@ -137,6 +156,8 @@ app.post('/v1/backtests', async (req, reply) => {
     pool,
     strategyName: strategy.name,
     timeframe,
+    history,
+    partial: data.partial,
     candleCount: candles.length,
     from: candles[0][0],
     to: candles.at(-1)[0],

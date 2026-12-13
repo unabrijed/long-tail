@@ -1,3 +1,5 @@
+export { historyWindow } from './history.js';
+
 export function sma(values, period) {
   if (!Number.isInteger(period) || period < 1) throw new Error('Invalid period');
   return values.length < period ? null : values.slice(-period).reduce((a,b)=>a+b,0)/period;
@@ -16,6 +18,47 @@ export function rsi(values,period=14) {
   for(let i=period+1;i<values.length;i++){const d=values[i]-values[i-1];gain=(gain*(period-1)+Math.max(d,0))/period;loss=(loss*(period-1)+Math.max(-d,0))/period}
   return loss===0?(gain===0?50:100):100-100/(1+gain/loss);
 }
+// Seed with the same SMA and Wilder averages used by ema() and rsi().
+// Each completed candle advances these values exactly once, in time order.
+function runningEma(period) {
+  let count = 0, value = 0;
+  const alpha = 2 / (period + 1);
+  return (price) => {
+    if (count < period) {
+      value += price;
+      if (++count < period) return null;
+      value /= period;
+    } else {
+      value = price * alpha + value * (1 - alpha);
+    }
+    return value;
+  };
+}
+
+export function makeIndicators() {
+  const fast = runningEma(9), slow = runningEma(21);
+  let previous, changes = 0, gain = 0, loss = 0;
+  return (price) => {
+    if (previous !== undefined) {
+      const up = Math.max(price - previous, 0), down = Math.max(previous - price, 0);
+      if (++changes <= 14) {
+        gain += up;
+        loss += down;
+        if (changes === 14) {
+          gain /= 14;
+          loss /= 14;
+        }
+      } else {
+        gain = (gain * 13 + up) / 14;
+        loss = (loss * 13 + down) / 14;
+      }
+    }
+    previous = price;
+    const strength = changes < 14 ? null : loss === 0 ? (gain === 0 ? 50 : 100) : 100 - 100 / (1 + gain / loss);
+    return { rsi: strength, emaFast: fast(price), emaSlow: slow(price) };
+  };
+}
+
 const fields=new Set(['price','rsi','emaFast','emaSlow','openPositions','closedTrades','unrealizedPnl','barsSinceClose']);
 export function validate(strategy){
   if(!strategy || strategy.version!==1)throw new Error('Strategy version must be 1');
@@ -38,6 +81,7 @@ export function backtest(strategy,input,{capital=10000,feeBps=30,slippageBps=50}
  if(candles.length<16)throw new Error('At least 16 candles required');
  let cash=capital,quantity=0,cost=0,closed=0,lastClose=-100000,peak=capital,drawdown=0,pending=null;
  const decisions=[],fills=[],equity=[];const fee=feeBps/10000,slip=slippageBps/10000;
+ const indicators = makeIndicators();
  for(let i=0;i<candles.length;i++){
   const [time,open,high,low,close]=candles[i];
   if(pending&&candles[i][5]>0){
@@ -45,8 +89,7 @@ export function backtest(strategy,input,{capital=10000,feeBps=30,slippageBps=50}
    if(pending==='sell'&&quantity>0){const price=open*(1-slip),gross=quantity*price;cash+=gross*(1-fee);fills.push({time,side:'sell',price,quantity,fee:gross*fee,pnl:gross*(1-fee)-cost});quantity=0;cost=0;closed++;lastClose=i}
   }
   pending=null;
-  const values=candles.slice(0,i+1).map(c=>c[4]);
-  const context={price:close,rsi:rsi(values),emaFast:ema(values,9),emaSlow:ema(values,21),openPositions:quantity>0?1:0,closedTrades:closed,unrealizedPnl:quantity?((quantity*close-cost)/cost)*100:0,barsSinceClose:i-lastClose};
+  const context={price:close,...indicators(close),openPositions:quantity>0?1:0,closedTrades:closed,unrealizedPnl:quantity?((quantity*close-cost)/cost)*100:0,barsSinceClose:i-lastClose};
   const entry=evaluate(strategy.entry,context),exit=evaluate(strategy.exit,context);
   let reason='Entry conditions not met';
   if(quantity>0&&exit.passed){pending='sell';reason='Exit conditions met'}

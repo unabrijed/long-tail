@@ -1,0 +1,203 @@
+.chart {
+  --grid-line: #262c28;
+  --ema-fast: #ebbc75;
+  --ema-slow: #89c3f3;
+  --rsi: #b5a6f8;
+  display: flex;
+  flex-direction: column;
+  min-height: clamp(568px, 67svh, 860px);
+  container-type: inline-size;
+}
+.chart.expandedChart {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  border-radius: 0;
+  border: 0;
+  min-height: 0;
+  overflow-y: auto;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+body:has(.expandedChart) {overflow:hidden}
+.chart > .empty {flex:1}
+.chartError {margin:0 12px 4px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.chartError button {padding:4px;flex:none}
+.toolbar {gap:3px;padding:8px 14px 4px}
+.toolbar button,.periods button,.chartProgress button {
+  height:32px;
+  padding:0 9px;
+  gap:6px;
+  border-radius:6px;
+  font-size:12px;
+  white-space:nowrap;
+}
+.toolbar button[aria-pressed=true],.periods [aria-pressed=true],.indicatorMenu [aria-expanded=true] {
+  background:var(--soft);color:var(--accent);
+}
+.toolbar .toolGap {flex:1}
+.toolbar .lucide {width:16px;height:16px}
+.indicatorMenu {position:relative;z-index:5}
+.indicatorMenu > button .lucide:last-child {width:13px}
+.indicatorOptions {
+  position:absolute;
+  left:0;
+  top:calc(100% + 6px);
+  background:#202622;
+  border:1px solid var(--outline);
+  border-radius:10px;
+  box-shadow:0 10px 30px #05090666;
+  padding:5px;
+  min-width:194px;
+}
+.indicatorOptions button,.indicatorOptions button[aria-pressed=true] {
+  background:transparent;
+  width:100%;
+  justify-content:flex-start;
+  gap:10px;
+  height:36px;
+  color:var(--text);
+}
+.indicatorOptions button:last-child {
+  margin-top:5px;border-top:1px solid var(--outline);color:var(--accent);border-radius:0
+}
+.indicatorOptions i {height:3px;width:12px;border-radius:3px;background:currentColor;color:var(--accent)}
+.indicatorOptions .lucide {margin-left:auto;color:var(--accent)}
+.chart .emaFast {color:var(--ema-fast)}
+.chart .emaSlow {color:var(--ema-slow)}
+.chart .rsi {color:var(--rsi)}
+.plot {position:relative;flex:1;min-height:340px;display:flex;flex-direction:column}
+.plot.pendingPlot {display:grid}
+.priceLegend,.barValues {display:flex;align-items:center;gap:4px 12px;flex-wrap:wrap}
+.priceLegend {
+  margin:4px 17px 8px;
+  font-size:11px;
+  color:var(--muted);
+  line-height:17px;
+  white-space:nowrap;
+}
+.priceLegend b,.priceLegend strong {font-weight:500}
+.priceLegend.positive b {color:var(--green)}
+.priceLegend.negative b {color:var(--red)}
+.priceLegend strong {color:var(--text)}
+.plotFrame {position:relative;flex:1;margin:0 6px 0 12px;min-height:0}
+.plotHost,.loadingCanvas {position:absolute;inset:0}
+.plotHost:focus-visible {outline:1px solid var(--accent);outline-offset:1px}
+.plotHost table {border-collapse:separate;letter-spacing:normal}
+.plotHost td {padding:0;border:0}
+.paneCaption {
+  position:absolute;left:0;pointer-events:none;z-index:3;
+  font-size:11px;padding:4px 7px;border-radius:4px;
+  font-weight:550;background:#191c1acc;letter-spacing:0;
+}
+.paneCaption span {color:var(--muted);font-weight:450;margin-right:6px}
+.paneCaption small {font-size:10px;margin-left:10px;font-weight:450}
+.paneCaption.equityValue {color:var(--accent)}
+.tradeCard {
+  position:absolute;left:20px;top:52px;z-index:4;pointer-events:none;
+  min-width:186px;border-radius:9px;padding:10px 12px;
+  background:#1f2521f7;border:1px solid var(--outline);box-shadow:0 6px 24px #0003;
+  font-size:12px;line-height:1.7;
+}
+.tradeCard.pinned {pointer-events:auto}
+.tradeCard.right {left:auto;right:94px}
+.tradeCard button {padding:3px;margin:-3px}
+.tradeCard .lucide {width:14px;height:14px}
+.tradeCard small {display:block;font-size:11px;margin-bottom:6px}
+.tradeCard span {color:var(--muted)}
+.chartRange,.periods,.chartProgress {display:flex;align-items:center;gap:4px}
+.chartRange,.chartProgress {
+  padding:6px 15px;
+  justify-content:space-between;
+  min-height:46px;
+  border-top:1px solid var(--edge);
+  color:var(--muted);
+  font-size:12px;
+}
+.chartRange small {font-size:11px;white-space:nowrap}
+.chartRange strong {color:var(--gold);font-weight:500}
+.periods > span {margin-right:7px}
+.periods button {font-weight:550;height:30px}
+.periods .lucide {width:14px;height:14px}
+.chartProgress {gap:16px}
+.chartProgress progress {accent-color:var(--accent);flex:1;min-width:20px;height:6px}
+.chartProgress button {margin-left:auto}
+.rangeDialog {width:386px;background:var(--panel);border:1px solid var(--outline)}
+.rangeDialog form {display:grid;gap:14px;padding:18px}
+.rangeDialog .row button {padding:6px}
+.rangeDialog .switch button {flex:1;height:32px}
+.rangeDialog p {font-size:12px}
+.rangeDialog [role=alert] {margin:0}
+.dateFields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.dateFields input {min-width:0;padding:0 7px}
+.fills tr {cursor:pointer}
+.fills th {position:sticky;top:0;background:var(--panel);cursor:default}
+.fills td button {font-weight:450;padding:2px 0;gap:6px;color:var(--text)}
+.fills td button .lucide {width:14px;height:14px;color:var(--muted)}
+.fills td:nth-child(2) {text-transform:capitalize}
+@media (hover:hover) and (pointer:fine) {
+  .indicatorOptions button:hover:enabled,.periods button:hover:enabled,.fills tr:hover td {background:var(--surface)}
+  .fills tr:hover button,.fills tr:hover button .lucide {color:var(--accent)}
+}
+@container (max-width: 785px) {
+  .toolbar > button span {display:none}
+}
+@container (max-width: 685px) {
+  .toolbar {padding:6px 8px 3px;gap:1px}
+  .toolbar button {padding:0 7px}
+  .toolbar .tradesToggle {display:none}
+  .toolbar .divider {margin:0 5px}
+  .periods > span,.chartRange small span {display:none}
+  .priceLegend {margin-left:12px;margin-right:10px;gap:3px 8px}
+  .barValues {gap:3px 8px}
+  .chartRange {padding:5px 9px}
+  .chartRange.showCoverage {flex-wrap:wrap}
+  .chartRange.showCoverage small {display:block;flex-basis:100%;padding:0 6px 3px}
+  .chartRange.showCoverage small span,.chartRange.showCoverage .periods button span {display:inline}
+}
+@container (max-width: 510px) {
+  .toolbar {justify-content:space-between;padding:3px 5px;gap:0}
+  .toolbar > button,.indicatorMenu > button {height:40px;flex:1;padding:0 5px}
+  .toolbar .divider,.toolGap,.indicatorMenu > button span,.indicatorMenu > button .lucide:last-child {display:none}
+  .indicatorMenu {flex:1;display:flex}
+  .indicatorOptions {left:50%;transform:translateX(-50%);max-width:90vw}
+  .indicatorOptions button {height:41px}
+  .priceLegend {font-size:10.5px}
+  .barValues {order:2;flex-basis:100%;justify-content:space-between;gap:2px 4px}
+  .plotFrame {margin:0 2px 0 6px;min-height:292px}
+  .chartRange {padding:3px 7px}
+  .periods {gap:0}
+  .periods button {padding:0 8px;height:38px}
+  .periods button span {display:none}
+  .chartProgress {gap:5px;padding:4px 8px}
+  .chartProgress .loading {gap:4px;font-size:11px}
+  .chartProgress .pulse {display:none}
+  .tradeCard {
+    position:static;display:grid;grid-template-columns:1fr 1fr;
+    column-gap:14px;font-size:11px;padding:7px 10px;margin:2px 6px 6px;box-shadow:none;
+  }
+  .tradeCard small {margin-bottom:0;font-size:10px;text-align:right}
+  .tradeCard .row:first-child {position:relative}
+  .tradeCard .row button {position:absolute;left:100%;transform:translateX(-100%);padding:8px}
+  .rangeDialog input {font-size:16px}
+  .indicatorOptions {min-width:174px}
+}
+@container (max-width: 415px) {
+  .toolbar > button[aria-pressed=true]:has(.lucide-chart-candlestick, .lucide-chart-line) {display:none}
+  .paneCaption.equityValue small {display:none}
+  .periods button {padding:0 9px}
+}
+@container (max-width: 335px) {
+  .chartRange small {display:none}
+  .periods {width:100%;justify-content:space-between}
+  .priceLegend {gap:1px 6px;font-size:10px}
+  .toolbar > button,.indicatorMenu > button {padding:0 3px;font-size:11px}
+}
+@media (max-width: 450px) {
+  .dateFields {grid-template-columns:1fr}
+  .chart {min-height:548px}
+  .indicatorOptions button {height:40px}
+}
+@media (max-height: 520px) {
+  .expandedChart .quote {display:none}
+  .expandedChart .plot {min-height:240px}
+}

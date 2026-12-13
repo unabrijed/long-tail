@@ -1,3 +1,5 @@
+import { historyWindow } from '@tailsmith/core';
+
 const inflight = new Map();
 const candleCache = new Map();
 const poolCache = new Map();
@@ -5,11 +7,11 @@ const poolCache = new Map();
 export const validAddress = (value) =>
   typeof value === 'string' && /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(value);
 
-async function marketData(path, cache, transform) {
+async function marketData(path, cache, transform, ttl = 30000) {
   const key = process.env.COINGECKO_API_KEY;
   if (!key) throw new Error('CoinGecko Analyst key is not configured');
   const hit = cache.get(path);
-  if (hit && Date.now() - hit.at < 30000) return hit.data;
+  if (hit && Date.now() - hit.at < ttl) return hit.data;
   if (inflight.has(path)) return inflight.get(path);
 
   const job = (async () => {
@@ -31,18 +33,61 @@ async function marketData(path, cache, transform) {
   }
 }
 
-export async function candlesFor(pool) {
+function validCandle(row) {
+  return (
+    Array.isArray(row) &&
+    row.length >= 6 &&
+    Number.isSafeInteger(row[0]) &&
+    row.slice(1, 5).every((price) => Number.isFinite(price) && price > 0) &&
+    Number.isFinite(row[5]) &&
+    row[5] >= 0
+  );
+}
+
+export async function candlesFor(pool, history = 'recent', { onProgress, signal } = {}) {
   if (!validAddress(pool)) throw new Error('Invalid Solana pool address');
+  const { from, to } = historyWindow(history);
   const path =
     'networks/solana/pools/' +
     pool +
     '/ohlcv/minute?aggregate=5&limit=1000&currency=usd&include_empty_intervals=true';
-  return marketData(path, candleCache, (d) => {
-    const candles = d.data.attributes.ohlcv_list
-      .filter((c) => c[0] + 300 <= Date.now() / 1000)
-      .sort((a, b) => a[0] - b[0]);
-    return { candles, pool, timeframe: '5m', source: 'CoinGecko API', fetchedAt: new Date().toISOString() };
-  });
+  const rows = new Map();
+  let cursor = to,
+    fetchedAt;
+  // Pages can be shared across callers. Cancelling one reader stops its next
+  // page without aborting an in-flight request used by other readers.
+  for (let page = 0; from === null || cursor > from; page++) {
+    signal?.throwIfAborted();
+    if (page >= 10) throw Error('Could not load complete history. Please retry.');
+    const url = from === null ? path : path + '&before_timestamp=' + (cursor - 1);
+    const historical = cursor <= Date.now() / 1000 - 3600;
+    const data = await marketData(
+      url,
+      candleCache,
+      (d) => {
+        const rows = d.data.attributes.ohlcv_list;
+        if (!Array.isArray(rows) || !rows.every(validCandle))
+          throw Error('Invalid candle data from CoinGecko');
+        return { rows, fetchedAt: new Date().toISOString() };
+      },
+      historical ? 3600000 : 30000,
+    );
+    signal?.throwIfAborted();
+    fetchedAt ??= data.fetchedAt;
+    let oldest = cursor;
+    for (const candle of data.rows) {
+      const time = candle[0];
+      if (time + 300 > cursor || (from !== null && time < from)) continue;
+      if (!rows.has(time)) rows.set(time, candle);
+      oldest = Math.min(oldest, time);
+    }
+    if (from === null || oldest === cursor || data.rows.length < 1000 || oldest <= from) break;
+    cursor = oldest;
+    onProgress?.({ loaded: rows.size, total: (to - from) / 300 });
+  }
+  const candles = [...rows.values()].sort((a, b) => a[0] - b[0]);
+  const partial = from !== null && candles.length < (to - from) / 300;
+  return { candles, pool, history, partial, timeframe: '5m', source: 'CoinGecko API', fetchedAt };
 }
 
 function usd(value) {
@@ -67,10 +112,10 @@ export async function poolsFor(query = '') {
 
   return marketData(path, poolCache, ({ data, included = [] }) => {
     const exchanges = new Map(
-      included.filter((item) => item.type === 'dex').map((item) => [item.id, item.attributes.name])
+      included.filter((item) => item.type === 'dex').map((item) => [item.id, item.attributes.name]),
     );
     const tokens = new Map(
-      included.filter((item) => item.type === 'token').map((item) => [item.id, item.attributes])
+      included.filter((item) => item.type === 'token').map((item) => [item.id, item.attributes]),
     );
     const pools = [];
     const matches = [];

@@ -1,5 +1,6 @@
 import '@fontsource-variable/inter';
 import './style.css';
+import './chart.css';
 import { Analytics } from '@vercel/analytics/next';
 
 export const metadata = {

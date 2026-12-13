@@ -10,7 +10,9 @@ import {
   Activity,
   ArrowLeft,
 } from 'lucide-react';
-import { template, backtest, candlesAt } from '@tailsmith/core';
+import { template, candlesAt } from '@tailsmith/core';
+import { loadHistory } from './history';
+import { useSimulation } from './simulation';
 import { PoolPicker, TokenIcon, getMarket } from './pool-picker';
 import { BotConsole } from './workspace';
 import { AgentConsole } from './agent';
@@ -108,24 +110,20 @@ export default function Page() {
   const [loading, setLoading] = useState(defaultMarket.address);
   const [search, setSearch] = useState(false);
   const [runId, newRun] = useState(0);
-  const [running, startRun] = useTransition();
+  const [transitioning, startRun] = useTransition();
+  const [progress, setProgress] = useState(null);
+  const failed = useRef(null);
+  const chart = useRef(null);
   const dialog = useRef(null);
   const controller = useRef(null);
 
   const results = useRef(null);
 
   const bars = useMemo(() => candlesAt(market?.candles || [], interval), [market, interval]);
-  const { result, error, label } = useMemo(() => {
-    if (!market) return {};
-    const marketLabel = market.name + ' · ' + market.dex;
-    if (!requested || bars.length < 16) return { label: marketLabel };
-    try {
-      const strategy = JSON.parse(source);
-      return { result: backtest(strategy, bars), label: marketLabel + ' · ' + strategy.name };
-    } catch (e) {
-      return { error: e.message, label: marketLabel };
-    }
-  }, [market, bars, source, requested, runId]);
+  const history = market?.history ?? 'recent';
+  const { result, strategy, pending, error } = useSimulation(bars, source, requested, runId);
+  const running = transitioning || pending;
+  const label = market && [market.name, market.dex, result && strategy.name].filter(Boolean).join(' · ');
 
   function update(value) {
     setSource(value);
@@ -139,10 +137,11 @@ export default function Page() {
   }
   useEffect(() => {
     if (runId && result && window.innerWidth <= 900) results.current?.scrollIntoView({ block: 'start' });
-  }, [runId]);
+  }, [runId, result]);
   function cancel() {
     controller.current?.abort();
     setLoading('');
+    setProgress(null);
     setLoadError('');
   }
   function navigate(name) {
@@ -190,34 +189,44 @@ export default function Page() {
     return () => window.removeEventListener('keydown', shortcut);
   }, [tab, market]);
 
-  async function load(pool, first = false) {
+  async function load(pool, first = false, selection = history) {
     controller.current?.abort();
     const request = new AbortController();
     controller.current = request;
     const { signal } = request;
     setLoadError('');
     setLoading(pool.address);
+    setProgress({ selection });
     try {
-      const path = '/v1/candles?pool=' + encodeURIComponent(pool.address);
       const [data, metadata] = await Promise.all([
-        getMarket(path, signal),
-        first || pool === market
+        loadHistory(pool.address, selection, signal, (page) => {
+          if (!signal.aborted) setProgress({ selection, ...page });
+        }),
+        first || (pool === market && selection === history)
           ? getMarket('/v1/pools?q=' + (first ? 'SOL%2FUSDC' : pool.address), signal).catch(() => null)
           : null,
       ]);
       if (signal.aborted) return;
-      if (!data.candles.length) throw Error('No completed candles yet. Choose another market.');
+      if (!data.candles.length)
+        throw Error('No completed candles in this period. Try another range or market.');
       const selected = metadata?.pools.find((row) => row.address === pool.address);
-      const next = { ...pool, ...selected, candles: data.candles };
+      const next = { ...pool, ...selected, candles: data.candles, history: selection, partial: data.partial };
+      failed.current = null;
       setMarket(next);
       newRun(0);
       setSearch(false);
       if (tab !== 'Agent' && tab !== 'Bots') setTab('Studio');
-      if (!first) window.scrollTo(0, 0);
+      if (!first && pool !== market) window.scrollTo(0, 0);
     } catch (e) {
-      if (!signal.aborted) setLoadError(e.message);
+      if (!signal.aborted) {
+        failed.current = () => load(pool, first, selection);
+        setLoadError(e.message);
+      }
     } finally {
-      if (!signal.aborted) setLoading('');
+      if (!signal.aborted) {
+        setLoading('');
+        setProgress(null);
+      }
     }
   }
   useEffect(() => {
@@ -231,16 +240,25 @@ export default function Page() {
       <main>
         {tab === 'Studio' ? (
           <>
-            {loadError && !search && (
+            {loadError && !search && !market && (
               <div role="alert">
-                {loadError} <button onClick={() => load(market || defaultMarket, !market)}>Retry</button>
+                {loadError} <button onClick={() => failed.current()}>Retry</button>
               </div>
             )}
             <div className="studio">
               {market || (loading && !search) ? (
                 <MarketChart
                   market={market || defaultMarket}
+                  chartRef={chart}
                   bars={bars}
+                  result={result}
+                  strategy={strategy}
+                  history={history}
+                  selectHistory={(selection) => load(market, false, selection)}
+                  progress={!search && progress}
+                  cancel={cancel}
+                  loadError={!search && loadError}
+                  retry={() => failed.current()}
                   interval={interval}
                   change={(value) => {
                     setIntervalSize(value);
@@ -267,14 +285,15 @@ export default function Page() {
                 running={running}
                 interval={interval}
                 completed={result && runId}
-                disabled={!market || bars.length < 16 || !!loading}
+                disabled={!market || bars.length < 16 || !!loading || !!running}
                 error={error}
               />
               <div className="resultBox" ref={results} aria-live="polite">
                 <Results
-                  key={JSON.stringify([runId, market?.address, interval])}
+                  key={JSON.stringify([runId, market?.address, interval, history])}
                   result={result}
-                  pending={!market && !!loading && !search}
+                  pending={!!pending || (!market && !!loading && !search)}
+                  jump={(fill) => chart.current?.showFill(fill)}
                   count={bars.length}
                   interval={interval}
                   label={label}
@@ -296,6 +315,7 @@ export default function Page() {
             {tab === 'Agent' && (
               <AgentConsole
                 market={market}
+                history={history}
                 source={source}
                 interval={interval}
                 choose={choose}
@@ -308,6 +328,9 @@ export default function Page() {
           <a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">
             <Activity />
             Data by CoinGecko API
+          </a>
+          <a href="https://www.tradingview.com/" target="_blank" rel="noreferrer">
+            TradingView Lightweight Charts™ © 2025 TradingView, Inc.
           </a>
           <span>Historical simulation · No real funds</span>
         </footer>
