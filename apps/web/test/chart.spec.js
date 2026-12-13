@@ -213,6 +213,24 @@ test.describe('phone', () => {
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
     }
   });
+
+  test('long token names and small prices fit with a selected trade', async ({ page }) => {
+    await page.route('**/v1/pools?**', (route) => route.fulfill({ json: { pools: [tinyPool] } }));
+    await page.route('**/v1/candles?**', (route) =>
+      route.fulfill({ json: { history: 'recent', candles: series('recent', 1e-11) } }),
+    );
+    await ready(page);
+    await expect(page.locator('.marketButton .token')).toHaveText('🦊');
+    await page.locator('.tabs button').nth(1).tap();
+    await page.locator('.fills td button').first().tap();
+    const card = page.locator('.tradeCard.pinned');
+    await expect(card).toBeVisible();
+    for (const width of [320, 375, 414]) {
+      await page.setViewportSize({ width, height: 812 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+      expect(await card.evaluate((node) => node.scrollWidth <= node.clientWidth + 1)).toBeTruthy();
+    }
+  });
 });
 
 test('mouse drag and wheel zoom pan through loaded candles without fetching', async ({ page }) => {

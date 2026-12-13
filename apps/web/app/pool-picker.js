@@ -29,6 +29,8 @@ export async function getMarket(path, signal) {
   return data;
 }
 
+const graphemes = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter() : null;
+
 export function TokenIcon({ name }) {
   const symbol = name
     .split(/\s*\/\s*/)[0]
@@ -44,9 +46,9 @@ export function TokenIcon({ name }) {
     <span
       className="token"
       aria-hidden="true"
-      style={{ '--hue': (symbol.charCodeAt(0) * 13 + symbol.length * 33) % 360 }}
+      style={{ '--hue': ((symbol.codePointAt(0) ?? 0) * 13 + symbol.length * 33) % 360 }}
     >
-      {symbol.slice(0, 1)}
+      {graphemes?.segment(symbol).containing(0)?.segment ?? [...symbol][0] ?? '?'}
     </span>
   );
 }

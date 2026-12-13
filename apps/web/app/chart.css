@@ -100,7 +100,7 @@ body:has(.expandedChart) {overflow:hidden}
 }
 .tradeCard.pinned {pointer-events:auto}
 .tradeCard.right {left:auto;right:94px}
-.tradeCard button {padding:3px;margin:-3px}
+.tradeCard button {padding:3px}
 .tradeCard .lucide {width:14px;height:14px}
 .tradeCard small {display:block;font-size:11px;margin-bottom:6px}
 .tradeCard span {color:var(--muted)}
@@ -172,7 +172,7 @@ body:has(.expandedChart) {overflow:hidden}
   .chartProgress .loading {gap:4px;font-size:11px}
   .chartProgress .pulse {display:none}
   .tradeCard {
-    position:static;display:grid;grid-template-columns:1fr 1fr;
+    position:static;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
     column-gap:14px;font-size:11px;padding:7px 10px;margin:2px 6px 6px;box-shadow:none;
   }
   .tradeCard small {margin-bottom:0;font-size:10px;text-align:right}
@@ -180,6 +180,9 @@ body:has(.expandedChart) {overflow:hidden}
   .tradeCard .row button {position:absolute;left:100%;transform:translateX(-100%);padding:8px}
   .rangeDialog input {font-size:16px}
   .indicatorOptions {min-width:174px}
+}
+@container (max-width: 380px) {
+  .tradeCard .row:not(:first-child) {grid-column:1/-1}
 }
 @container (max-width: 415px) {
   .toolbar > button[aria-pressed=true]:has(.lucide-chart-candlestick, .lucide-chart-line) {display:none}

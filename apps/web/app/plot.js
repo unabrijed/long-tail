@@ -12,7 +12,7 @@ const value = (n) => (n == null ? '—' : n > 0 && n < 0.00001 ? n.toExponential
 
 function FillCard({ fill, dismiss, right }) {
   return (
-    <div className={'tradeCard' + (dismiss ? ' pinned' : right ? ' right' : '')}>
+    <div className={'tradeCard' + (dismiss ? ' pinned' : '') + (right ? ' right' : '')}>
       <div className="row">
         <strong className={fill.side === 'buy' ? 'up' : 'down'}>Simulated {fill.side}</strong>
         {dismiss && (
@@ -89,7 +89,7 @@ export function Plot({ plotRef, bars, identity, result, visible, thresholds, int
   const at = cursor != null && bars[cursor] ? cursor : bars.length - 1;
   const current = bars[at];
   const change = (current[4] / current[1] - 1) * 100;
-  const fill = visible.trades && (selected || (cursor != null && fills.get(current[0])));
+  const fill = visible.trades && (selected?.fill || (cursor != null && fills.get(current[0])));
   return (
     <div className="plot">
       <div className={'priceLegend ' + (change >= 0 ? 'positive' : 'negative')}>
@@ -146,7 +146,13 @@ export function Plot({ plotRef, bars, identity, result, visible, thresholds, int
           </div>
         )}
       </div>
-      {fill && <FillCard fill={fill} right={right} dismiss={selected ? () => engine.clear() : null} />}
+      {fill && (
+        <FillCard
+          fill={fill}
+          right={selected?.right ?? right}
+          dismiss={selected ? () => engine.clear() : null}
+        />
+      )}
     </div>
   );
 }

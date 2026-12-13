@@ -202,9 +202,14 @@ export function createPlot(host, { inspect, select, layout }) {
     if (event.time == null) return clear();
     const fill = previous.fills.get(event.time);
     if (!fill || !previous.visible.trades || pin === event.time) return clear();
-    pin = event.time;
-    point(previous.index.get(pin));
-    select(fill);
+    pinAt(previous.index.get(event.time));
+  }
+  function pinAt(index) {
+    pin = previous.bars[index][0];
+    point(index);
+    const fill = previous.visible.trades && previous.fills.get(pin);
+    const x = scale.logicalToCoordinate(index);
+    select(fill ? { fill, right: x != null && x < scale.width() / 2 } : null);
   }
   function showAt(index, center) {
     const bars = previous.bars;
@@ -219,9 +224,7 @@ export function createPlot(host, { inspect, select, layout }) {
       const from = Math.max(-0.5, Math.min(index - width / 2, bars.length + 4 - width));
       scale.setVisibleLogicalRange({ from, to: from + width });
     }
-    pin = time;
-    point(index);
-    select(previous.visible.trades ? (previous.fills.get(time) ?? null) : null);
+    pinAt(index);
     cancelAnimationFrame(focusFrame);
     focusFrame = requestAnimationFrame(() => chart.setCrosshairPosition(close, time, active));
   }
