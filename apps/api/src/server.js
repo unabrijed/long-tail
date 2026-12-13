@@ -16,6 +16,7 @@ await app.register(cors, {
 });
 const limits = new Map();
 app.addHook('onRequest', async (req, reply) => {
+  reply.header('X-Robots-Tag', 'noindex, nofollow');
   const now = Date.now(),
     old = limits.get(req.ip);
   const entry = old && now - old.at < 60000 ? old : { at: now, n: 0 };
@@ -26,6 +27,10 @@ app.addHook('onRequest', async (req, reply) => {
   }
   if (entry.n > 120) return reply.code(429).send({ error: 'Rate limit exceeded' });
 });
+// The API is served on its own origin. Its market feeds are not public web pages.
+app.get('/robots.txt', async (_, reply) =>
+  reply.type('text/plain; charset=utf-8').send('User-agent: *\nDisallow: /\n'),
+);
 app.setErrorHandler((err, req, reply) => {
   req.log.warn({ message: err.message }, 'Request failed');
   reply

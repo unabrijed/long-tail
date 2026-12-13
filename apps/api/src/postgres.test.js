@@ -40,6 +40,11 @@ test(
         await new Promise((r) => setTimeout(r, 100));
       }
       assert.ok(ready, 'API started');
+      const robots = await fetch('http://127.0.0.1:' + port + '/robots.txt');
+      assert.match(robots.headers.get('content-type'), /^text\/plain/);
+      assert.equal(await robots.text(), 'User-agent: *\nDisallow: /\n');
+      const health = await fetch('http://127.0.0.1:' + port + '/health');
+      assert.equal(health.headers.get('x-robots-tag'), 'noindex, nofollow');
       const preflight = await fetch('http://127.0.0.1:' + port + '/v1/tokens/example', {
         method: 'OPTIONS',
         headers: {
