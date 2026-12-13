@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import {
   ArrowDownRight,
   ArrowUpRight,
+  Bookmark,
   Check,
   Play,
   Plus,
@@ -12,8 +13,9 @@ import {
 } from 'lucide-react';
 import { template, validate } from '@tailsmith/core';
 import { ActionButton } from './loaders';
+import { useSession } from './session';
 
-const fields = {
+export const fields = {
   price: 'Price ($)',
   rsi: 'RSI (14)',
   emaFast: 'EMA (9)',
@@ -23,7 +25,7 @@ const fields = {
   unrealizedPnl: 'Open P&L (%)',
   barsSinceClose: 'Bars since exit',
 };
-const operators = { lt: '<', lte: '≤', eq: '=', gte: '≥', gt: '>' };
+export const operators = { lt: '<', lte: '≤', eq: '=', gte: '≥', gt: '>' };
 const format = (value) => JSON.stringify(value, null, 2);
 const number = (e) => (e.target.value === '' ? null : e.target.valueAsNumber);
 
@@ -108,7 +110,96 @@ function flat(group) {
   return (group.all || group.any || [group]).every((rule) => rule.field);
 }
 
-export function Strategy({ source, update, run, running, disabled, error, completed, interval }) {
+function Save({ market, strategy, result, timeframe, viewLibrary }) {
+  const { account, open, api } = useSession();
+  const [state, set] = useState({});
+  async function save(handle) {
+    set({ busy: true });
+    try {
+      if (result && !market.inputSha256) throw Error('Refresh the market before saving this run.');
+      await api(
+        '/v1/library',
+        'POST',
+        {
+          pool: market.address,
+          history: market.history,
+          strategy,
+          timeframe,
+          inputSha256: result ? market.inputSha256 : undefined,
+        },
+        { handle },
+      );
+      set({ saved: true });
+    } catch (e) {
+      set({ error: e.message });
+    }
+  }
+  const label = result ? 'Save run' : 'Save rules';
+  return (
+    <>
+      <ActionButton
+        className="outline saveStrategy"
+        disabled={!market || !strategy}
+        title={
+          state.saved
+            ? 'View saved strategies in your portfolio'
+            : result
+              ? 'Save these rules and this backtest privately'
+              : 'Save these rules privately'
+        }
+        pending={state.busy && 'Saving'}
+        onClick={() =>
+          state.saved
+            ? viewLibrary()
+            : account
+              ? save(account.handle)
+              : open(
+                  'login',
+                  'Sign in to save these rules' +
+                    (result ? ' and this backtest' : '') +
+                    ' to your private portfolio.',
+                  save,
+                )
+        }
+      >
+        {state.saved ? (
+          <>
+            <Check /> Saved
+          </>
+        ) : (
+          <>
+            <Bookmark />
+            {label}
+          </>
+        )}
+      </ActionButton>
+      {state.error && <div role="alert">{state.error}</div>}
+      {state.saved && (
+        <div className="saveNotice" role="status">
+          {result ? 'Saved privately' : 'Saved to portfolio'}
+          <button onClick={viewLibrary}>
+            View portfolio <ArrowUpRight />
+          </button>
+        </div>
+      )}
+    </>
+  );
+}
+
+export function Strategy({
+  source,
+  update,
+  run,
+  running,
+  disabled,
+  error,
+  completed,
+  interval,
+  market,
+  strategy: valid,
+  result,
+  viewLibrary,
+}) {
   const [code, setCode] = useState(() => {
     try {
       const parsed = validate(JSON.parse(source));
@@ -174,7 +265,11 @@ export function Strategy({ source, update, run, running, disabled, error, comple
           <>
             <label>
               Strategy name
-              <input value={strategy.name} onChange={(e) => change({ name: e.target.value })} />
+              <input
+                value={strategy.name}
+                maxLength={80}
+                onChange={(e) => change({ name: e.target.value })}
+              />
             </label>
             <div className="sizing">
               {[
@@ -225,14 +320,31 @@ export function Strategy({ source, update, run, running, disabled, error, comple
             Reset
           </button>
         </div>
-        <ActionButton
-          className="primary"
-          disabled={disabled}
-          pending={running && 'Running backtest'}
-          onClick={run}
-        >
-          <Play fill="currentColor" /> Run backtest
-        </ActionButton>
+        <div className="runActions">
+          <ActionButton
+            className="primary"
+            disabled={disabled}
+            pending={running && 'Running backtest'}
+            onClick={run}
+          >
+            <Play fill="currentColor" /> Run backtest
+          </ActionButton>
+          <Save
+            key={JSON.stringify([
+              source,
+              market?.address,
+              market?.history,
+              market?.inputSha256,
+              interval,
+              !!result,
+            ])}
+            market={disabled && (result || running) ? null : market}
+            strategy={valid}
+            result={result}
+            timeframe={interval}
+            viewLibrary={viewLibrary}
+          />
+        </div>
       </div>
     </section>
   );

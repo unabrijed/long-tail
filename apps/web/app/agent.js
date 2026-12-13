@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useSession } from './session';
 import { ArrowLeft, Check, Copy, Plug, ShieldCheck, KeyRound, RefreshCw } from 'lucide-react';
 import { apiBase } from './api-url';
 import { testConnection } from './mcp';
@@ -30,7 +31,7 @@ function CopyValue({ value, label }) {
 
 function Configuration({ demo = false }) {
   const [client, select] = useState('Codex');
-  const url = apiBase + (demo ? '/mcp/demo' : '/mcp');
+  const url = new URL(apiBase + (demo ? '/mcp/demo' : '/mcp'), window.location.origin).href;
   const name = demo ? 'bonsai_demo' : 'bonsai';
   const config =
     client === 'Codex'
@@ -126,21 +127,26 @@ function describe(target) {
 const demoPrompt =
   'Use bonsai_demo to check the scope, then backtest 5m and 15m. Verify the candle hashes match. Which interval had less drawdown, and what did it cost in net P&L? Explain the last simulated fill, include fees and cite the pool and UTC dates.';
 
-export function AgentConsole({ workspace, ...props }) {
-  const [privateView, setPrivateView] = useState(workspace);
+export function AgentConsole({ workspace: privateView, switchMode, ...props }) {
+  const { account } = useSession();
   return (
     <>
       <div className="agentNav">
         <div className="switch" role="group" aria-label="Agent mode">
-          <button aria-pressed={!privateView} onClick={() => setPrivateView(false)}>
+          <button aria-pressed={!privateView} onClick={() => switchMode(false)}>
             Public demo
           </button>
-          <button aria-pressed={privateView} onClick={() => setPrivateView(true)}>
+          <button aria-pressed={privateView} onClick={() => switchMode(true)}>
             My workspace
           </button>
         </div>
         <span>
-          <ShieldCheck /> {privateView ? 'Operator access' : 'Read-only · No token required'}
+          <ShieldCheck />{' '}
+          {privateView
+            ? account
+              ? '@' + account.handle
+              : 'Private workspace'
+            : 'Read-only · No token required'}
         </span>
       </div>
       {privateView ? (
@@ -155,7 +161,7 @@ export function AgentConsole({ workspace, ...props }) {
 }
 
 function Workspace({ market, source, interval, history, choose, edit }) {
-  const { token, setToken, error, setError, api, act, busy } = useApi();
+  const { account, authorized, token, setToken, error, setError, api, act, busy } = useApi();
   const [tokens, setTokens] = useState(null);
   const [issued, setIssued] = useState(null);
   const [verified, setVerified] = useState('');
@@ -176,6 +182,9 @@ function Workspace({ market, source, interval, history, choose, edit }) {
   async function refresh() {
     setTokens(await api('/v1/tokens'));
   }
+  useEffect(() => {
+    if (account) act('refresh', refresh);
+  }, [account?.handle]);
   async function issue() {
     const scopes = manage ? ['read', 'strategy:write', 'bots:control'] : ['read'];
     const data = await api('/v1/tokens', 'POST', { name: name.trim(), scopes, target });
@@ -286,10 +295,10 @@ function Workspace({ market, source, interval, history, choose, edit }) {
             setError('');
           }}
         />
-        <p>Use your operator API token here. Only share the issued agent token with your client.</p>
+        <p>Only share the issued agent token with your client.</p>
         <div className="panelFoot">
           <ActionButton
-            disabled={!!busy || !token.trim()}
+            disabled={!!busy || !authorized}
             pending={(busy === 'refresh' || (busy === 'issue' && issued)) && 'Refreshing'}
             onClick={() => act('refresh', refresh)}
           >
@@ -299,7 +308,7 @@ function Workspace({ market, source, interval, history, choose, edit }) {
             <ActionButton
               className="primary"
               pending={busy === 'issue' && 'Issuing token'}
-              disabled={!!busy || !token.trim() || !name.trim() || !ready}
+              disabled={!!busy || !authorized || !name.trim() || !ready}
               onClick={() => act('issue', issue)}
             >
               <KeyRound /> Issue agent token

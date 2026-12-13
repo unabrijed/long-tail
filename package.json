@@ -16,6 +16,7 @@
     "test": "node --test packages/core/src/*.test.js apps/api/src/*.test.js",
     "test:charts": "playwright test chart.spec.js",
     "test:web": "playwright test",
+    "test:workspaces": "node scripts/test-workspaces.mjs",
     "migrate": "yarn workspace @tailsmith/api migrate",
     "mcp": "node packages/mcp/src/index.js",
     "start": "node scripts/start.mjs"

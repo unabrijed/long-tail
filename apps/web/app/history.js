@@ -1,4 +1,4 @@
-import { requireApi } from './api-url';
+import { apiBase } from './api-url';
 import { getMarket } from './pool-picker';
 
 export const historyLabel = (value) =>
@@ -17,7 +17,8 @@ export async function loadHistory(pool, history, signal, progress) {
     return data;
   }
   if (history === 'recent') return checked(await getMarket(path, signal));
-  const response = await fetch(requireApi() + path, {
+  const response = await fetch(apiBase + path, {
+    credentials: 'omit',
     headers: { Accept: 'application/x-ndjson' },
     signal,
   });

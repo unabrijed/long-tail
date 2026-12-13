@@ -13,6 +13,8 @@ async function handle(request) {
   for (const name of [
     'accept',
     'authorization',
+    'cookie',
+    'x-bonsai-user',
     'content-type',
     'origin',
     'mcp-protocol-version',
@@ -33,7 +35,7 @@ async function handle(request) {
   });
   const responseHeaders = new Headers({ 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow' });
   for (const [name, value] of Object.entries(res.headers)) {
-    if (name.startsWith('access-control-') || ['content-type', 'allow', 'vary'].includes(name))
+    if (name.startsWith('access-control-') || ['content-type', 'allow', 'vary', 'set-cookie'].includes(name))
       responseHeaders.set(name, String(value));
   }
   const empty = request.method === 'HEAD' || [204, 205, 304].includes(res.statusCode);

@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { Check, Copy, Search, SearchX, Compass, Info, ArrowUpRight, X, ChevronRight } from 'lucide-react';
-import { requireApi } from './api-url';
+import { apiBase } from './api-url';
 import { Loading, Skeleton } from './loaders';
 import { Attribution } from './attribution';
 
@@ -22,7 +22,7 @@ export const price = (value) =>
         useGrouping: true,
       });
 export async function getMarket(path, signal) {
-  const response = await fetch(requireApi() + path, { signal });
+  const response = await fetch(apiBase + path, { signal, credentials: 'omit' });
   if (!response.headers.get('content-type')?.includes('application/json'))
     throw Error('Market service unavailable. Please retry.');
   const data = await response.json();

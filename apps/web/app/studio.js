@@ -2,16 +2,26 @@
 import { useEffect, useEffectEvent, useRef, useState, useMemo, useTransition } from 'react';
 import { preconnect } from 'react-dom';
 import dynamic from 'next/dynamic';
-import { Bot, ChartCandlestick, Compass, FileClock, Terminal, Search, ArrowLeft } from 'lucide-react';
+import {
+  Bot,
+  ChartCandlestick,
+  Compass,
+  Users,
+  WalletCards,
+  Terminal,
+  Search,
+  ArrowLeft,
+} from 'lucide-react';
 import { template, candlesAt, defaultMarket, demoHistory } from '@tailsmith/core';
 import { Attribution } from './attribution';
 import { apiBase } from './api-url';
 import { loadHistory } from './history';
 import { useSimulation } from './simulation';
-import { PoolPicker, TokenIcon, getMarket } from './pool-picker';
+import { PoolPicker, getMarket } from './pool-picker';
 import { Loading } from './loaders';
 import { MarketChart, Results } from './charts';
 import { Strategy } from './strategy';
+import { AccountButton, SessionProvider, useSession } from './session';
 
 const BotConsole = dynamic(() => import('./workspace').then((module) => module.BotConsole), {
   loading: () => <Loading>Loading paper bots</Loading>,
@@ -19,12 +29,19 @@ const BotConsole = dynamic(() => import('./workspace').then((module) => module.B
 const AgentConsole = dynamic(() => import('./agent').then((module) => module.AgentConsole), {
   loading: () => <Loading>Loading agent settings</Loading>,
 });
+const Portfolio = dynamic(() => import('./portfolio'), {
+  loading: () => <Loading>Loading portfolio</Loading>,
+});
+const Community = dynamic(() => import('./community'), {
+  loading: () => <Loading>Loading strategies</Loading>,
+});
 
 const tabs = {
   Studio: ChartCandlestick,
   Discover: Compass,
+  Traders: Users,
+  Portfolio: WalletCards,
   Bots: Bot,
-  Decisions: FileClock,
   Agent: Terminal,
 };
 const initial = JSON.stringify(template, null, 2);
@@ -49,14 +66,7 @@ function Navigation({ tab, navigate, choose }) {
         <span>Search ticker</span>
         <kbd aria-hidden="true">/</kbd>
       </button>
-      <span className="network">
-        <TokenIcon name="SOL" />
-        Solana
-      </span>
-      <span className="paper">
-        <i />
-        Paper trading
-      </span>
+      <AccountButton />
     </header>
   );
 }
@@ -100,14 +110,26 @@ function Decisions({ result, market, back }) {
 }
 
 export default function Studio({ children }) {
-  if (apiBase) preconnect(apiBase, { crossOrigin: 'anonymous' });
+  return (
+    <SessionProvider>
+      <Workbench>{children}</Workbench>
+    </SessionProvider>
+  );
+}
+
+function Workbench({ children }) {
+  const { account } = useSession();
+  if (/^https?:/.test(apiBase)) preconnect(apiBase, { crossOrigin: 'anonymous' });
   const [tab, setTab] = useState('Studio');
   const [workspace, setWorkspace] = useState(false);
+  const [route, setRoute] = useState('');
+  const [editorId, setEditorId] = useState(0);
   const [source, setSource] = useState(initial);
   const [market, setMarket] = useState(null);
   const [interval, setIntervalSize] = useState('5m');
   const [requested, setRequested] = useState(true);
   const [loadError, setLoadError] = useState('');
+  const [dataChanged, setDataChanged] = useState(false);
   const [loading, setLoading] = useState(defaultMarket.address);
   const [search, setSearch] = useState(false);
   const [runId, newRun] = useState(0);
@@ -145,10 +167,17 @@ export default function Studio({ children }) {
     setProgress(null);
     setLoadError('');
   }
-  function navigate(name, privateView = false) {
+  function navigate(name, privateView = false, destination) {
     cancel();
     setWorkspace(privateView);
-    const hash = name === 'Agent' && !privateView ? '#agent' : '';
+    const hash =
+      destination ??
+      (name === 'Studio' || name === 'Decisions'
+        ? ''
+        : name === 'Agent' && privateView
+          ? '#workspace'
+          : '#' + name.toLowerCase());
+    setRoute(hash);
     if (location.hash !== hash)
       window.history.replaceState(window.history.state, '', location.pathname + location.search + hash);
     setTab(name);
@@ -194,7 +223,7 @@ export default function Studio({ children }) {
     return () => window.removeEventListener('keydown', shortcut);
   }, [tab, market]);
 
-  async function load(pool, first = false, selection = history) {
+  async function load(pool, first = false, selection = history, restore) {
     controller.current?.abort();
     const request = new AbortController();
     controller.current = request;
@@ -207,7 +236,7 @@ export default function Studio({ children }) {
         loadHistory(pool.address, selection, signal, (page) => {
           if (!signal.aborted) setProgress({ selection, ...page });
         }),
-        first || (pool === market && selection === history)
+        first || restore || (pool === market && selection === history)
           ? getMarket('/v1/pools?q=' + (first ? 'SOL%2FUSDC' : pool.address), signal).catch(() => null)
           : null,
       ]);
@@ -215,16 +244,35 @@ export default function Studio({ children }) {
       if (!data.candles.length)
         throw Error('No completed candles in this period. Try another range or market.');
       const selected = metadata?.pools.find((row) => row.address === pool.address);
-      const next = { ...pool, ...selected, candles: data.candles, history: selection, partial: data.partial };
+      const next = {
+        ...pool,
+        ...selected,
+        candles: data.candles,
+        history: selection,
+        partial: data.partial,
+        inputSha256: data.inputSha256,
+      };
       failed.current = null;
       setMarket(next);
+      const original = restore?.recordedHash || (!restore?.history && restore?.benchmark?.inputSha256);
+      setDataChanged(!!original && original !== data.inputSha256);
+      if (restore) {
+        setSource(JSON.stringify(restore.strategy, null, 2));
+        setIntervalSize(restore.timeframe);
+        setRequested(true);
+        setEditorId((value) => value + 1);
+      }
       newRun(0);
       setSearch(false);
-      if (tab !== 'Agent' && tab !== 'Bots') setTab('Studio');
+      if (restore || (tab !== 'Agent' && tab !== 'Bots')) {
+        setTab('Studio');
+        if (!first && location.hash && !location.hash.startsWith('#demo-'))
+          window.history.replaceState(window.history.state, '', location.pathname + location.search);
+      }
       if (!first && pool !== market) window.scrollTo(0, 0);
     } catch (e) {
       if (!signal.aborted) {
-        failed.current = () => load(pool, first, selection);
+        failed.current = () => load(pool, first, selection, restore);
         setLoadError(e.message);
       }
     } finally {
@@ -234,6 +282,13 @@ export default function Studio({ children }) {
       }
     }
   }
+  function openStrategy(entry) {
+    setSearch(false);
+    setTab('Studio');
+    window.history.replaceState(window.history.state, '', location.pathname + location.search);
+    window.scrollTo(0, 0);
+    load(entry.market, false, entry.history || entry.benchmark?.history || 'recent', entry);
+  }
   const followLink = useEffectEvent(() => {
     const match = location.hash.match(/^#demo-(5m|15m)$/);
     if (match) {
@@ -241,11 +296,15 @@ export default function Studio({ children }) {
       setSearch(false);
       setIntervalSize(match[1]);
       setSource(initial);
+      setEditorId((value) => value + 1);
       setRequested(true);
       load(defaultMarket, true, demoHistory);
-    } else {
-      navigate(location.hash === '#agent' ? 'Agent' : 'Studio');
-    }
+    } else if (/^#(traders|leaderboard|trader\/[a-z0-9_]+|strategy\/[a-f\d-]+)$/.test(location.hash))
+      navigate('Traders', false, location.hash);
+    else if (/^#(portfolio|library|history)$/.test(location.hash))
+      navigate('Portfolio', false, location.hash);
+    else if (location.hash === '#workspace') navigate('Agent', true);
+    else navigate(Object.keys(tabs).find((key) => '#' + key.toLowerCase() === location.hash) || 'Studio');
   });
   useEffect(() => {
     followLink();
@@ -263,6 +322,12 @@ export default function Studio({ children }) {
         {/* Keep the plot mounted so a trip to Decisions preserves the viewport and selected fill. */}
         <div hidden={tab !== 'Studio'}>
           {children}
+          {dataChanged && (
+            <p className="changedHistory" role="status">
+              This run uses different candles from the saved result. Rolling dates and CoinGecko revisions can
+              change the comparison.
+            </p>
+          )}
           {loadError && !search && !market && (
             <div role="alert">
               {loadError} <button onClick={() => failed.current()}>Retry</button>
@@ -302,6 +367,11 @@ export default function Studio({ children }) {
               </div>
             )}
             <Strategy
+              key={editorId}
+              market={market}
+              strategy={strategy}
+              result={result}
+              viewLibrary={() => navigate('Portfolio', false, '#library')}
               source={source}
               update={update}
               run={run}
@@ -329,15 +399,27 @@ export default function Studio({ children }) {
         {tab !== 'Studio' && (
           <div className="content">
             {tab === 'Discover' && <PoolPicker {...picker} />}
+            {tab === 'Traders' && <Community route={route} openStrategy={openStrategy} navigate={navigate} />}
+            {tab === 'Portfolio' && (
+              <Portfolio route={route} openStrategy={openStrategy} navigate={navigate} />
+            )}
             {tab === 'Decisions' && (
               <Decisions result={result} market={market} back={() => navigate('Studio')} />
             )}
             {tab === 'Bots' && (
-              <BotConsole source={source} market={market} choose={choose} edit={() => navigate('Studio')} />
+              <BotConsole
+                key={account?.handle || 'guest'}
+                source={source}
+                market={market}
+                choose={choose}
+                edit={() => navigate('Studio')}
+              />
             )}
             {tab === 'Agent' && (
               <AgentConsole
+                key={account?.handle || 'guest'}
                 workspace={workspace}
+                switchMode={(privateMode) => navigate('Agent', privateMode)}
                 market={market}
                 history={history}
                 source={source}

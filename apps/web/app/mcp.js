@@ -1,13 +1,14 @@
-import { requireApi } from './api-url';
+import { apiBase } from './api-url';
 import { defaultMarket, demoHistory } from '@tailsmith/core';
 
 // Stateless Streamable HTTP. Only private /mcp requests may carry a credential.
 async function connect({ token, signal }) {
   let next = 1;
-  const endpoint = requireApi() + (token ? '/mcp' : '/mcp/demo');
+  const endpoint = apiBase + (token ? '/mcp' : '/mcp/demo');
   async function rpc(method, params, notification = false) {
     const response = await fetch(endpoint, {
       method: 'POST',
+      credentials: 'omit',
       headers: {
         ...(token ? { authorization: 'Bearer ' + token } : {}),
         'content-type': 'application/json',
