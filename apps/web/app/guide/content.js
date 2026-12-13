@@ -1,6 +1,6 @@
 // The public guide, its structured answers and the Markdown edition share this copy.
 export const introduction =
-  'Bonsai lets you test trading rules on Solana liquidity pools with $10,000 in virtual cash. Use the browser or connect Claude Code or Codex to the public MCP demo. Bonsai never signs swaps or moves real funds.';
+  'Bonsai lets you test trading rules on Solana liquidity pools with $10,000 in virtual cash. Explore trader strategies, save a private copy or connect Claude Code or Codex to the public MCP demo. Bonsai never signs swaps or moves real funds.';
 
 export const questions = [
   {
@@ -60,17 +60,38 @@ export const questions = [
       'Net profit or loss (P&L) is final equity minus the starting $10,000. Equity includes remaining cash and any open position valued at the latest close. Maximum drawdown is the largest percentage drop from a previous equity peak. A run can end with a gain even after a deep drawdown. Simulated results cannot predict future returns.',
   },
   {
+    id: 'accounts',
+    topic: 'Private workspace',
+    question: 'Do I need an account to test a strategy?',
+    answer:
+      'Anyone can use Studio, browse published strategies and run the public agent demo. Create an account with a handle and password to save rules, track paper balances or connect your own agent. Use a password manager because there is no email recovery. Save run keeps your rules and a server-checked backtest under Portfolio. Reopening a rolling period uses the latest candles.',
+  },
+  {
+    id: 'publish',
+    topic: 'Strategy sharing',
+    question: 'What can another trader see or copy?',
+    answer:
+      'Strategies start private. Publish from Portfolio to share your profile, rules, pool, candle interval and a new benchmark. Your bots, credentials and saved runs stay private. In Traders, select Try in Studio to inspect a strategy or Clone strategy to save an independent copy. Unpublishing removes the listing and leaves existing copies intact.',
+  },
+  {
+    id: 'ranking',
+    topic: 'Leaderboard',
+    question: 'How are trader strategies ranked?',
+    answer:
+      'Bonsai compares strategies within one pool over December 1–7, 2026 UTC. Each trader’s best eligible result is ranked by net P&L, with lower maximum drawdown breaking ties. Rankings require complete CoinGecko history and at least one simulated fill. Even a first-place strategy can lose money. These results are historical simulations.',
+  },
+  {
     id: 'bots',
     topic: 'Paper bots',
     question: 'How is a paper bot different from a backtest?',
     answer:
-      'A backtest replays historical candles. A paper bot runs on the server as new five-minute candles close, even after you close Studio. It uses the next observed close for simulated fills and cancels a pending order if it misses an interval. With a workspace token, you can create a stopped bot in Bots and start it when ready. Pausing or stopping preserves open positions.',
+      'A backtest replays historical candles. A paper bot runs on the server as new five-minute candles close, even after you close Studio. It uses the next observed close for simulated fills and cancels a pending order if it misses an interval. Sign in, create a stopped bot in Bots and start it when ready. Pausing or stopping preserves open positions. Portfolio uses the last observed price for each bot.',
   },
   {
     id: 'agents',
     topic: 'Claude Code and Codex',
     question: 'Can I run a backtest from Claude Code or Codex?',
     answer:
-      'Yes. For your own strategy, open Agent and select My workspace. The operator can issue a scoped token for the Model Context Protocol (MCP). Read access is enough for backtests. Bind a market and strategy, test the connection and copy the client configuration. Keep the workspace token out of the client. Ask the agent to call get_context, then backtest_strategy with {}. Later edits in Studio leave the saved strategy unchanged.',
+      'Yes. For your own strategy, sign in and open Agent, then My workspace. Issue a scoped token for the Model Context Protocol (MCP). Read access is enough for backtests. Bind a market and strategy, test the connection and copy the client configuration. Only share the issued agent token with your client. Ask the agent to call get_context, then backtest_strategy with {}. Later edits in Studio leave the saved strategy unchanged.',
   },
 ];

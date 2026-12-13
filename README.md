@@ -1,6 +1,8 @@
 # Bonsai
 
-**A Solana backtesting workbench for Claude Code and Codex.** Ask an agent to compare two versions of a strategy, then follow its answer back to the pool, candle, signal and simulated fill. Every run starts with virtual capital. Bonsai cannot sign transactions or move funds.
+**A Solana strategy studio for traders, Claude Code and Codex.** Keep a private library, compare published strategies on the same CoinGecko candles and let your agent test a copy. Follow its answer back to the pool, signal and simulated fill. Every bot starts with virtual capital. Bonsai cannot sign transactions or move funds.
+
+This branch adds personal accounts and public strategy sharing. The links below point to the existing release on `sacred`. Use [local setup](#local-setup) to try the new [trader workflow](#trader-workflow) before rollout.
 
 [Try the agent](https://tailsmith.vercel.app/#agent) · [Open Studio](https://tailsmith.vercel.app) · [Backtesting guide](https://tailsmith.vercel.app/guide) · [Data by CoinGecko API](https://www.coingecko.com/en/api)
 
@@ -64,7 +66,33 @@ cp .env.example .env
 2. Run `yarn api` and `yarn dev` in separate terminals. Open [localhost:3000](http://localhost:3000). The standalone API listens on port 4000. The web development server uses that URL by default.
 3. Run `node scripts/verify-demo.mjs http://localhost:4000` to verify the local service. Use the client configuration displayed by the local Agent tab to connect to your local server.
 
-For private agent credentials and paper bots, use your own PostgreSQL database. Set `DATABASE_URL` and generate a random `API_TOKEN` with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. For a remote database with a private CA, set `DATABASE_SSL_CA_FILE` to the trusted CA file and `DATABASE_SSL_SERVERNAME` to the name on its certificate. Run `yarn migrate`, restart the API and launch `yarn worker` separately. Keep all secret values out of browser variables, screenshots and Git.
+For accounts, strategy sharing, agent credentials and paper bots, use a separate PostgreSQL database. Check that `DATABASE_URL` in the root `.env` points to that database **before running migrations or starting the worker**. For a remote database with a private CA, set `DATABASE_SSL_CA_FILE` to the trusted CA file and `DATABASE_SSL_SERVERNAME` to the name on its certificate. Run `yarn migrate`, restart the API and launch `yarn worker` separately. Keep all secret values out of browser variables, screenshots and Git.
+
+Use the same hostname for the web app and API, including in development. Set `WEB_ORIGIN` to the exact browser origin. For the default ports use `http://localhost:3000` and `http://localhost:4000` respectively. If overriding the browser API URL, set `NEXT_PUBLIC_API_URL` in `apps/web/.env.local` or the web process. A root `.env` is read by the standalone API and worker scripts.
+
+Accounts work without an operator token. To keep the original operator workspace, set a random server-side `API_TOKEN` generated with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. The operator and its existing credentials remain separate from personal accounts.
+
+## Trader workflow
+
+1. Open [Studio locally](http://localhost:3000/#demo-15m). Select **Save run** and create a handle and password. The server recalculates the result from CoinGecko and checks the input hash. Refresh if the rolling window changed.
+2. Open **Portfolio → Strategies**. You can also save rules before running a simulation. A change to the rules, strategy name, pool or interval creates a separate version. Reopening the same version updates its default date selection. **Backtests** keeps the last 100 explicitly saved runs. Reopening a rolling range fetches the current window.
+3. Select **Edit profile** to choose a display name and bio. **Publish** shares those details, your handle, strategy rules, market, interval and a new benchmark. Bots, saved runs and credentials stay private. **Unpublish** removes the public listing and shared link. It cannot recall independent copies.
+4. In a separate browser profile, open [Traders](http://localhost:3000/#traders). Pick a trader, inspect their entry and exit conditions, then **Try in Studio** without signing in. **Clone strategy** saves an independent copy in the second account. Neither action starts a bot.
+5. From the copy, open **Agent → My workspace** to issue a scoped credential. Use **Bots** to create a stopped paper bot if you want to monitor new five-minute candles. Start it explicitly and inspect your portfolio and decisions.
+
+The [leaderboard](http://localhost:3000/#leaderboard) ranks one strategy per trader per pool. It uses the same December 1–7, 2026 UTC benchmark as the public demo, the published interval, $10,000 virtual capital, 0.30% fees and 0.50% slippage. The server calculates scores from completed candles, checks the pool's input hash and excludes incomplete histories and zero-fill runs. Higher net P&L wins, then lower maximum drawdown and earlier publication. The best historical result can still be a loss. No trader records are seeded on installation.
+
+![Three local demo accounts ranked on the same Orca SOL/USDC candles, each showing a simulated loss](docs/screenshots/traders.png)
+
+The screenshot uses three local example accounts. Each score comes from a server-side backtest with [CoinGecko API data](https://www.coingecko.com/en/api).
+
+### Account boundaries
+
+Each handle owns up to 20 bots, 20 active agent tokens and 100 saved strategies. A bot’s cash and last marked positions count toward portfolio equity even while it is paused or stopped. Deleting a stopped bot removes that balance and its decisions. Deleting a strategy removes its saved runs and public listing. It leaves bot and credential snapshots intact.
+
+Handles are permanent. Use a password manager because this version has no email recovery. Profiles are visible only while at least one strategy is public. **Change password** signs out other sessions. **Revoke** separately invalidates an agent key. A session lasts at most 14 days.
+
+Passwords use salted scrypt. The database stores hashes of opaque session identifiers and issued tokens. HTTPS deployments use host-only Secure, HttpOnly, SameSite=Strict cookies. Browser writes check the configured origin and the active handle. A supplied bearer credential always uses its own permissions. Only issued agent credentials can call private MCP. See the [OWASP password storage](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html), [session management](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html) and [CSRF prevention](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html) guidance.
 
 ## Explore Studio
 
@@ -86,12 +114,12 @@ Arrows mark simulated fills. Select a marker or a row in **Fills** to inspect th
 
 ![The last simulated purchase pinned to the fifteen-minute candle and the fill ledger](docs/screenshots/fill.png)
 
-In Bots, enter your workspace token (held only in component memory), create a stopped bot, and start it. Refresh to inspect balances and decisions. Pause and stop cancel pending intents and preserve positions without liquidating them.
+In Bots, sign in or use a legacy workspace token. Create a stopped bot and start it when ready. Refresh to inspect balances and decisions. Pause and stop cancel pending intents and preserve positions without liquidating them.
 
 ## Connect a private agent
 
 1. Choose a market and interval in Studio, edit the strategy and run a backtest. Select **Connect agent** in Performance or open **Agent → My workspace**.
-2. Bind the credential to this market, the strategy snapshot, or both. Enter your operator API token and issue a new agent token. Read access includes backtesting. Enable paper bot management only when needed. Existing workspace credentials retain their original access.
+2. Sign in, bind the credential to this market, the strategy snapshot, or both, and issue a new agent token. Read access includes backtesting. Enable paper bot management only when needed. Existing workspace credentials retain their original access.
 3. Save the issued token privately and select **Test connection**. This checks the hosted MCP endpoint and confirms the stored target. It cannot check a local client’s configuration.
 4. Set `BONSAI_AGENT_TOKEN` in the environment of the client process. Copy the matching configuration from Agent into [Codex](https://developers.openai.com/codex/mcp/) or [Claude Code](https://code.claude.com/docs/en/mcp), then restart the client. The hosted transport uses Streamable HTTP at `/api/mcp` on Vercel or `/mcp` on the standalone API, using the issued bearer token. Keep the workspace token out of agent settings.
 
@@ -105,7 +133,7 @@ The local stdio adapter remains available via `node packages/mcp/src/index.js` w
 
 Historical signals fill at the next candle open. Forward paper signals fill at the next observed completed candle price. Both assume a 0.30% fee and 0.50% slippage per fill. Zero-volume candles cannot fill orders. A missed interval cancels pending paper orders. Indicators need warm-up. The simulation does not model historical liquidity or executable quotes.
 
-Bot state and decision insertion commit atomically under a PostgreSQL row lock. Candle identifiers prevent duplicate decisions. Initial paper balance is $10,000 virtual USD. Create a new bot to change its saved strategy. Each installation supports a single operator workspace with scoped agent tokens.
+Bot state and decision insertion commit atomically under a PostgreSQL row lock. Candle identifiers prevent duplicate decisions. Initial paper balance is $10,000 virtual USD per bot. Create a new bot to change its saved strategy. The worker prioritizes bots with the oldest poll time and rechecks running status after fetching a market.
 
 ## Tests
 
@@ -115,9 +143,11 @@ Run `yarn playwright install chromium` once, then `yarn test:web` for Studio and
 
 To check the chart in WebKit, run `yarn playwright install webkit` and `yarn test:charts --browser=webkit`. The multi-touch gesture test runs in Chromium because it uses the Chrome DevTools Protocol.
 
+For the two-account browser test, set `TEST_DATABASE_URL` to a **local test database** whose user can create schemas. Run `NEXT_PUBLIC_API_URL=/api yarn build`, then `yarn test:workspaces` or `yarn test:workspaces --browser=webkit`. The harness starts the built app on 127.0.0.1:3157 with test candles and drops only its temporary schema afterward. It covers signup, private save and replay, publication, cloning, separate portfolios, agent connection and revocation, sign-out and deletion.
+
 ## Search, sharing and AI readers
 
-Studio (`/`) and the backtesting guide (`/guide`) are the two public pages in `/sitemap.xml`. Studio tabs, tokens, pool queries and simulation results have no separate public URLs. Both pages render their titles, descriptions, canonical links, Open Graph and X cards, and Schema.org JSON-LD at build time. The guide also works without JavaScript.
+Studio (`/`) and the backtesting guide (`/guide`) are the two public pages in `/sitemap.xml`. Public trader and strategy links use fragments on Studio. Private tabs require a session and are excluded from the sitemap. Both pages render their titles, descriptions, canonical links, Open Graph and X cards, and Schema.org JSON-LD at build time. The guide also works without JavaScript.
 
 Set `SITE_URL` to the public web origin in Vercel or `apps/web/.env.local` before building if it differs from `https://tailsmith.vercel.app`. Use that same public origin for preview builds. Non-production Vercel builds send `noindex, nofollow` in the HTML and omit the sitemap from `/robots.txt`. Crawlers can read those directives. The API sends `X-Robots-Tag` on responses. The site excludes `/api/` from crawling, and the standalone API exposes a separate `/robots.txt`.
 
@@ -129,6 +159,6 @@ The [guide content](apps/web/app/guide/content.js) supplies the visible answers,
 
 The [production site](https://tailsmith.vercel.app) serves the shared Fastify API through the Next.js Node runtime under `/api`. [Health](https://tailsmith.vercel.app/api/health) reports database connectivity and the latest worker heartbeat. A push to `sacred` deploys the site and API together. The existing `@tailsmith` package names, hosting domain and `TAILSMITH_*` variables are retained for compatibility.
 
-- **Vercel** uses `apps/web` as its root. Set `NEXT_PUBLIC_API_URL` to the public site origin followed by `/api`, and `WEB_ORIGIN` and `SITE_URL` to the site origin. Store the CoinGecko key, operator token, database URL and TLS configuration as server-only production secrets. Use inline `DATABASE_SSL_CA` for hosted services. The Next.js route never runs migrations or starts a worker.
+- **Vercel** uses `apps/web` as its root and always calls same-origin `/api`. Set `WEB_ORIGIN` and `SITE_URL` to the production origin. Store the CoinGecko key, optional operator token, database URL and TLS configuration as server-only secrets. Use inline `DATABASE_SSL_CA` for hosted services. The Next.js route never runs migrations or starts a worker. A branch preview needs its own database, migration, provider credentials and worker. Browser writes on previews accept the deployment and branch URLs from Vercel.
 - **Railway** hosts PostgreSQL and the persistent paper worker. The worker uses `yarn start` with `TAILSMITH_SERVICE=worker`, the private database connection, TLS configuration and CoinGecko key. Run migrations before first use. A separate API process is also supported with `TAILSMITH_SERVICE=api`. Its routes start at `/` without the Vercel prefix.
 - **Release checks** include `node scripts/verify-demo.mjs`, a recent worker heartbeat, `/api/v1/pools?q=JUP`, a full 30-day history and a scoped MCP backtest. A 31-day request must return HTTP 400. Check both public pages, share cards, the sitemap, robots rules and Markdown files on the canonical domain.

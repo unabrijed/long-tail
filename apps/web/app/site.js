@@ -19,7 +19,7 @@ export const studio = {
   path: '/',
   title: 'Bonsai – Solana Backtesting for Claude Code & Codex',
   description:
-    'Compare Solana strategies with Claude Code or Codex using real CoinGecko data. Try the read-only MCP demo, inspect simulated fills and run paper bots.',
+    'Test Solana strategies on CoinGecko data with Claude Code or Codex. Explore trader profiles, clone rules and track paper bots in your own portfolio.',
   image: '/studio-preview.png',
   alt: 'Bonsai for Solana backtesting with AI agents, above a mountain landscape.',
 };
@@ -29,7 +29,7 @@ export const guide = {
   markdown: '/llms-full.txt',
   title: 'Solana Backtesting & Paper Trading Guide | Bonsai',
   description:
-    'Run a SOL/USDC backtest in Bonsai. Learn how candles, fees and slippage affect fills, how paper bots work and how to connect an MCP agent.',
+    'Run a SOL/USDC backtest, compare published strategies and connect an MCP agent. Learn how fees, slippage and candle intervals affect simulated results.',
   image: '/guide-preview.png',
   alt: 'The Bonsai guide to backtesting a Solana strategy, above a mountain landscape.',
 };
