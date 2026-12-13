@@ -2,6 +2,9 @@ import {rsi,ema,evaluate,validate} from '@tailsmith/core';
 export function initialState(capital=10000){return {cash:capital,quantity:0,cost:0,closedTrades:0,lastClose:null,lastCandle:null,pending:null,realizedPnl:0,capital}}
 export function paperTick(strategy,previous,candles,now=Date.now()/1000){
  validate(strategy);const state=structuredClone(previous);const bar=candles.at(-1);
+ // The worker polls every 30s. A processed bar stays current until the next
+ // close plus the provider's two-minute grace period. Never fill a late bar.
+ if(bar && bar[0]===state.lastCandle && now<=bar[0]+600+120)return null;
  if(!bar||bar[0]+300>now||now-(bar[0]+300)>120)throw new Error('Waiting for a fresh completed 5-minute candle');
  if(state.lastCandle!==null&&bar[0]<=state.lastCandle)return null;
  const [time,,, ,price,volume]=bar;

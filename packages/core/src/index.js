@@ -1,4 +1,12 @@
-export { historyWindow } from './history.js';
+export { historyWindow, earliestDate } from './history.js';
+
+export const defaultMarket = Object.freeze({
+  name: 'SOL / USDC',
+  dex: 'Orca',
+  address: 'Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE',
+});
+// Fixed UTC dates let the two clients and Studio replay exactly the same week.
+export const demoHistory = '2026-12-01..2026-12-07';
 
 export function sma(values, period) {
   if (!Number.isInteger(period) || period < 1) throw new Error('Invalid period');

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { spawn } from 'node:child_process';
-import { template, backtest, candlesAt } from '@tailsmith/core';
+import { template, backtest, candlesAt, defaultMarket, demoHistory } from '@tailsmith/core';
 import { initialState, paperTick } from './paper.js';
 test(
   'Postgres persistence, transactional deduplication, API scopes and MCP protocol',
@@ -123,6 +123,77 @@ test(
       assert.equal(listed.isError, false);
       const { StreamableHTTPClientTransport } =
         await import('@modelcontextprotocol/sdk/client/streamableHttp.js');
+      const demo = new Client({ name: 'judge', version: '1.0.0' });
+      const demoUrl = new URL('http://127.0.0.1:' + port + '/mcp/demo');
+      assert.equal((await fetch(demoUrl)).status, 405);
+      assert.equal(
+        (
+          await fetch(demoUrl, {
+            method: 'POST',
+            headers: { origin: 'https://outside.example', 'content-type': 'application/json' },
+            body: '{}',
+          })
+        ).status,
+        403,
+      );
+      assert.equal(
+        (
+          await fetch(new URL('/mcp', demoUrl), {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: '{}',
+          })
+        ).status,
+        401,
+      );
+      assert.equal((await request('/mcp', 'POST', {})).status, 403);
+      try {
+        await demo.connect(new StreamableHTTPClientTransport(demoUrl));
+        assert.deepEqual((await demo.listTools()).tools.map((t) => t.name).sort(), [
+          'backtest_strategy',
+          'get_context',
+        ]);
+        const context = JSON.parse(
+          (await demo.callTool({ name: 'get_context', arguments: {} })).content[0].text,
+        );
+        assert.equal(context.target.pool, defaultMarket.address);
+        assert.equal(context.target.history, demoHistory);
+        assert.deepEqual(context.target.strategy, template);
+        const runDemo = async (timeframe) => {
+          const reply = await demo.callTool({ name: 'backtest_strategy', arguments: { timeframe } });
+          assert.ok(!reply.isError, reply.content[0].text);
+          return JSON.parse(reply.content[0].text);
+        };
+        const [short, long] = await Promise.all([runDemo('5m'), runDemo('15m')]);
+        assert.equal(short.context.candleCount, 2016);
+        assert.equal(long.context.candleCount, 672);
+        assert.equal(long.context.source, 'CoinGecko API');
+        assert.ok(long.context.poolUrl.endsWith(defaultMarket.address));
+        assert.equal(long.context.inputSha256, short.context.inputSha256);
+        assert.ok(long.lastExecution);
+        assert.equal(long.lastExecution.signalTime + 900, long.lastExecution.fill.time);
+        assert.equal(long.lastExecution.conditions.passed, true);
+        for (const args of [
+          { timeframe: '1h' },
+          { timeframe: '5m', pool: defaultMarket.address },
+          { timeframe: '5m', history: '7d' },
+          { timeframe: '15m', strategy: template },
+          { timeframe: '15m', assumptions: { feeBps: 0 } },
+        ]) {
+          assert.ok((await demo.callTool({ name: 'backtest_strategy', arguments: args })).isError);
+        }
+        for (const name of [
+          'list_bots',
+          'inspect_decisions',
+          'create_bot',
+          'control_bot',
+          'search_markets',
+        ]) {
+          assert.ok((await demo.callTool({ name, arguments: {} })).isError);
+        }
+      } finally {
+        await demo.close();
+      }
       const remote = new Client({ name: 'remote-test', version: '1.0.0' });
       const target = {
         pool: 'So11111111111111111111111111111111111111112',
@@ -178,6 +249,20 @@ test(
         const override = await run({ timeframe: '5m', history: '7d' });
         assert.equal(override.context.candleCount, 2016);
         assert.equal(override.context.history, '7d');
+        const same = await run({ timeframe: '15m', history: demoHistory });
+        assert.deepEqual(
+          same.summary,
+          (
+            await (
+              await request('/v1/backtests', 'POST', {
+                pool: defaultMarket.address,
+                strategy: template,
+                timeframe: '15m',
+                history: demoHistory,
+              })
+            ).json()
+          ).summary,
+        );
         const rejected = await remote.callTool({
           name: 'backtest_strategy',
           arguments: { strategy: { ...template, orderUsd: 25 } },

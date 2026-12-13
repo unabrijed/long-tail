@@ -17,6 +17,7 @@ test('history uses complete rolling bars and inclusive UTC calendar dates', () =
     to: Date.parse('2024-03-01') / 1000,
   });
   for (const bad of [
+    '2021-08-31..2021-09-01',
     '2026-02-29..2026-03-01',
     '2026-04-01..2026-05-01',
     '2026-05-01..2026-05-02',

@@ -6,7 +6,17 @@ export const historyLabel = (value) =>
 
 export async function loadHistory(pool, history, signal, progress) {
   const path = '/v1/candles?' + new URLSearchParams({ pool, history });
-  if (history === 'recent') return getMarket(path, signal);
+  function checked(data) {
+    if (
+      data.history !== history ||
+      data.pool !== pool ||
+      data.timeframe !== '5m' ||
+      !Array.isArray(data.candles)
+    )
+      throw Error('The server returned a different market or period. Please retry.');
+    return data;
+  }
+  if (history === 'recent') return checked(await getMarket(path, signal));
   const response = await fetch(requireApi() + path, {
     headers: { Accept: 'application/x-ndjson' },
     signal,
@@ -14,8 +24,7 @@ export async function loadHistory(pool, history, signal, progress) {
   if (response.headers.get('content-type')?.includes('application/json')) {
     const data = await response.json();
     if (!response.ok) throw Error(data.error || 'Market data unavailable');
-    if (data.history !== history) throw Error('This server does not support extended history yet.');
-    return data;
+    return checked(data);
   }
   if (!response.ok || !response.headers.get('content-type')?.includes('application/x-ndjson'))
     throw Error('Market service unavailable. Please retry.');
@@ -31,7 +40,7 @@ export async function loadHistory(pool, history, signal, progress) {
       for (const line of lines) {
         const data = JSON.parse(line);
         if (data.error) throw Error(data.error);
-        if (data.candles) return data;
+        if (data.candles) return checked(data);
         progress(data);
       }
     }

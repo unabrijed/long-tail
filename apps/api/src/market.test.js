@@ -75,7 +75,7 @@ test('a pool address search preserves case and does not share cached data with c
       return Response.json({ data: [] });
     }
     assert.equal(url.pathname, '/api/v3/onchain/networks/solana/pools/' + address + '/ohlcv/minute');
-    const ohlcv_list = [Math.floor(Date.now() / 1000), 600, 300].map((time) => [time, 1, 1, 1, 1, 0]);
+    const ohlcv_list = [Math.floor(Date.now() / 300000) * 300, 600, 300].map((time) => [time, 1, 1, 1, 1, 0]);
     return Response.json({ data: { attributes: { ohlcv_list } } });
   });
   await poolsFor(address);
@@ -210,4 +210,23 @@ test('bad OHLCV data is rejected before caching and can be retried', async (t) =
   await assert.rejects(candlesFor(pool), /Invalid candle/);
   valid = true;
   assert.equal((await candlesFor(pool)).candles.length, 1);
+});
+
+test('the public comparison refuses partial data and hides upstream request details', async (t) => {
+  const { runDemo } = await import('./backtest.js');
+  let n = 0;
+  const requests = mockMarket(t, (url) => {
+    if (++n === 1) throw Error('sensitive upstream diagnostics');
+    const end = Number(url.searchParams.get('before_timestamp')) + 1;
+    const ohlcv_list = Array.from({ length: 100 }, (_, i) => [
+      end - (i + 1) * 300 + (n === 2 ? 1 : 0), 12, 13, 11, 12, 3,
+    ]);
+    return Response.json({ data: { attributes: { ohlcv_list } } });
+  });
+  assert.throws(() => runDemo('1h'), /Choose 5m or 15m/);
+  assert.equal(requests.mock.callCount(), 0);
+  await assert.rejects(runDemo('5m'), { statusCode: 503, message: 'CoinGecko data unavailable. Please retry.' });
+  await assert.rejects(runDemo('5m'), { statusCode: 503, message: 'Invalid candle data from CoinGecko' });
+  await assert.rejects(runDemo('5m'), /incomplete week/);
+  await assert.rejects(runDemo('15m'), /incomplete week/);
 });

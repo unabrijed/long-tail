@@ -1,8 +1,18 @@
 // The public guide, its structured answers and the Markdown edition share this copy.
 export const introduction =
-  'Bonsai lets you test trading rules on Solana liquidity pools with $10,000 in virtual cash. You can run a backtest without a wallet or workspace token. Bonsai never signs swaps or moves real funds.';
+  'Bonsai lets you test trading rules on Solana liquidity pools with $10,000 in virtual cash. Use the browser or connect Claude Code or Codex to the public MCP demo. Bonsai never signs swaps or moves real funds.';
 
 export const questions = [
+  {
+    id: 'demo',
+    topic: 'Try the agent',
+    question: 'How can I check an AI agent’s Solana backtest?',
+    answer: [
+      'Open Agent and select Public demo. Copy the MCP configuration for Claude Code or Codex and the research prompt. The demo needs no Bonsai token or API key.',
+      'Ask the agent to compare RSI recovery over December 1–7, 2026 UTC on the Orca SOL/USDC pool. Both runs use the same CoinGecko five-minute candles. The 15-minute run combines each group of three.',
+      'Select Run comparison to call the same tools in your browser. Check the drawdown, net P&L and source hash. Select 5m or 15m to inspect that run in Studio. The browser shows the calculations and your AI client supplies the interpretation.',
+    ],
+  },
   {
     id: 'start',
     topic: 'Your first backtest',
@@ -61,6 +71,6 @@ export const questions = [
     topic: 'Claude Code and Codex',
     question: 'Can I run a backtest from Claude Code or Codex?',
     answer:
-      'Yes. In Agent, the workspace operator can issue a scoped token for the Model Context Protocol (MCP). Read access is enough for backtests. Bind a market and strategy, test the connection and copy the client configuration. Keep the workspace token out of the client. Ask the agent to call get_context, then backtest_strategy with {}. Later edits in Studio leave the saved strategy unchanged.',
+      'Yes. For your own strategy, open Agent and select My workspace. The operator can issue a scoped token for the Model Context Protocol (MCP). Read access is enough for backtests. Bind a market and strategy, test the connection and copy the client configuration. Keep the workspace token out of the client. Ask the agent to call get_context, then backtest_strategy with {}. Later edits in Studio leave the saved strategy unchanged.',
   },
 ];

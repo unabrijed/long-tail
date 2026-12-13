@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { CalendarDays, Check, ChevronDown, SlidersHorizontal, X } from 'lucide-react';
-import { historyWindow } from '@tailsmith/core';
+import { earliestDate, historyWindow } from '@tailsmith/core';
 import { minimumBars } from './chart-data';
 import { historyLabel } from './history';
 
@@ -144,7 +144,7 @@ function CustomRange({ history, select, close }) {
                 From
                 <input
                   type="date"
-                  min="1970-01-01"
+                  min={earliestDate}
                   max={today}
                   required
                   value={from}

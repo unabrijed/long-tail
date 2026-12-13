@@ -57,6 +57,9 @@ export default function Guide() {
               </section>
             ))}
             <footer>
+              <a href="/#agent">
+                Try the agent <ArrowRight />
+              </a>
               <a href={guide.markdown}>
                 <FileText /> Markdown guide
               </a>

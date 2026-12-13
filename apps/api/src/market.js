@@ -9,7 +9,7 @@ export const validAddress = (value) =>
 
 async function marketData(path, cache, transform, ttl = 30000) {
   const key = process.env.COINGECKO_API_KEY;
-  if (!key) throw new Error('CoinGecko Analyst key is not configured');
+  if (!key) throw Object.assign(Error('CoinGecko Analyst key is not configured'), { statusCode: 503 });
   const hit = cache.get(path);
   if (hit && Date.now() - hit.at < ttl) return hit.data;
   if (inflight.has(path)) return inflight.get(path);
@@ -24,7 +24,16 @@ async function marketData(path, cache, transform, ttl = 30000) {
     if (cache.size >= 100) cache.delete(cache.keys().next().value);
     cache.set(path, { at: Date.now(), data });
     return data;
-  })();
+  })().catch((error) => {
+    // A failed provider request is retryable. Do not return a misleading validation
+    // error or upstream response bodies (which can contain request details).
+    const message = /^(CoinGecko unavailable \(\d{3}\)|Invalid candle data from CoinGecko)$/.test(
+      error?.message,
+    )
+      ? error.message
+      : 'CoinGecko data unavailable. Please retry.';
+    throw Object.assign(Error(message), { statusCode: 503 });
+  });
   inflight.set(path, job);
   try {
     return await job;
@@ -38,6 +47,7 @@ function validCandle(row) {
     Array.isArray(row) &&
     row.length >= 6 &&
     Number.isSafeInteger(row[0]) &&
+    row[0] % 300 === 0 &&
     row.slice(1, 5).every((price) => Number.isFinite(price) && price > 0) &&
     Number.isFinite(row[5]) &&
     row[5] >= 0
@@ -65,7 +75,7 @@ export async function candlesFor(pool, history = 'recent', { onProgress, signal 
       url,
       candleCache,
       (d) => {
-        const rows = d.data.attributes.ohlcv_list;
+        const rows = d?.data?.attributes?.ohlcv_list;
         if (!Array.isArray(rows) || !rows.every(validCandle))
           throw Error('Invalid candle data from CoinGecko');
         return { rows, fetchedAt: new Date().toISOString() };

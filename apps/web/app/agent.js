@@ -2,7 +2,10 @@
 
 import { useState } from 'react';
 import { ArrowLeft, Check, Copy, Plug, ShieldCheck, KeyRound, RefreshCw } from 'lucide-react';
-import { apiBase, requireApi } from './api-url';
+import { apiBase } from './api-url';
+import { testConnection } from './mcp';
+import { Demo } from './agent-demo';
+import './agent.css';
 import { KeyInput, useApi, StudioChoices, readStrategy } from './workspace';
 import { ActionButton } from './loaders';
 import { historyLabel } from './history';
@@ -25,16 +28,26 @@ function CopyValue({ value, label }) {
   );
 }
 
-function Configuration() {
+function Configuration({ demo = false }) {
   const [client, select] = useState('Codex');
-  const url = apiBase + '/mcp';
+  const url = apiBase + (demo ? '/mcp/demo' : '/mcp');
+  const name = demo ? 'bonsai_demo' : 'bonsai';
   const config =
     client === 'Codex'
-      ? '[mcp_servers.bonsai]\nurl = "' + url + '"\nbearer_token_env_var = "BONSAI_AGENT_TOKEN"'
+      ? '[mcp_servers.' +
+        name +
+        ']\nurl = "' +
+        url +
+        '"' +
+        (demo ? '' : '\nbearer_token_env_var = "BONSAI_AGENT_TOKEN"')
       : JSON.stringify(
           {
             mcpServers: {
-              bonsai: { type: 'http', url, headers: { Authorization: 'Bearer ${BONSAI_AGENT_TOKEN}' } },
+              [name]: {
+                type: 'http',
+                url,
+                ...(demo ? {} : { headers: { Authorization: 'Bearer ${BONSAI_AGENT_TOKEN}' } }),
+              },
             },
           },
           null,
@@ -44,7 +57,7 @@ function Configuration() {
     <section className="panel">
       <div className="panelHead">
         <h2>
-          <Plug /> MCP connection
+          <Plug /> {demo ? 'Use your agent' : 'MCP connection'}
         </h2>
         <div className="switch">
           {['Codex', 'Claude Code'].map((c) => (
@@ -55,12 +68,14 @@ function Configuration() {
         </div>
       </div>
       <ol className="setup">
-        <li>
-          <h3>Set the environment variable</h3>
-          <p>
-            Set <code>BONSAI_AGENT_TOKEN</code> to your issued agent token in {client}’s environment.
-          </p>
-        </li>
+        {!demo && (
+          <li>
+            <h3>Set the environment variable</h3>
+            <p>
+              Set <code>BONSAI_AGENT_TOKEN</code> to your issued agent token in {client}’s environment.
+            </p>
+          </li>
+        )}
         <li>
           <h3>Configure {client}</h3>
           <p>
@@ -73,14 +88,24 @@ function Configuration() {
             <CopyValue value={url} label="Copy URL" />
           </div>
         </li>
-        <li>
-          <h3>Check agent access</h3>
-          <p>
-            Ask your agent to call <code>get_context</code>. Use <code>search_markets</code> for tickers and{' '}
-            <code>backtest_strategy</code> for simulations. If you selected both a market and a strategy, the
-            backtest needs no arguments.
-          </p>
-        </li>
+        {demo ? (
+          <li>
+            <h3>Ask {client}</h3>
+            <p className="agentPrompt">{demoPrompt}</p>
+            <div className="row">
+              <CopyValue value={demoPrompt} label="Copy prompt" />
+            </div>
+          </li>
+        ) : (
+          <li>
+            <h3>Check agent access</h3>
+            <p>
+              Ask your agent to call <code>get_context</code>. Use <code>search_markets</code> for tickers and{' '}
+              <code>backtest_strategy</code> for simulations. If you selected both a market and a strategy,
+              the backtest needs no arguments.
+            </p>
+          </li>
+        )}
       </ol>
     </section>
   );
@@ -98,34 +123,38 @@ function describe(target) {
     .join(' · ');
 }
 
-async function testConnection(token, onInitialized) {
-  async function rpc(id, method, params) {
-    const response = await fetch(requireApi() + '/mcp', {
-      method: 'POST',
-      headers: {
-        authorization: 'Bearer ' + token,
-        'content-type': 'application/json',
-        accept: 'application/json, text/event-stream',
-      },
-      body: JSON.stringify({ jsonrpc: '2.0', id, method, params }),
-      signal: AbortSignal.timeout(15000),
-    });
-    const data = await response.json();
-    if (!response.ok || data.error || data.result?.isError)
-      throw Error(data.error?.message || data.error || 'Unable to confirm MCP access');
-    return data.result;
-  }
-  await rpc(1, 'initialize', {
-    protocolVersion: '2025-06-18',
-    clientInfo: { name: 'Bonsai Studio', version: '1' },
-    capabilities: {},
-  });
-  onInitialized();
-  const result = await rpc(2, 'tools/call', { name: 'get_context', arguments: {} });
-  return JSON.parse(result.content[0].text);
+const demoPrompt =
+  'Use bonsai_demo to check the scope, then backtest 5m and 15m. Verify the candle hashes match. Which interval had less drawdown, and what did it cost in net P&L? Explain the last simulated fill, include fees and cite the pool and UTC dates.';
+
+export function AgentConsole({ workspace, ...props }) {
+  const [privateView, setPrivateView] = useState(workspace);
+  return (
+    <>
+      <div className="agentNav">
+        <div className="switch" role="group" aria-label="Agent mode">
+          <button aria-pressed={!privateView} onClick={() => setPrivateView(false)}>
+            Public demo
+          </button>
+          <button aria-pressed={privateView} onClick={() => setPrivateView(true)}>
+            My workspace
+          </button>
+        </div>
+        <span>
+          <ShieldCheck /> {privateView ? 'Operator access' : 'Read-only · No token required'}
+        </span>
+      </div>
+      {privateView ? (
+        <Workspace {...props} />
+      ) : (
+        <Demo>
+          <Configuration demo />
+        </Demo>
+      )}
+    </>
+  );
 }
 
-export function AgentConsole({ market, source, interval, history, choose, edit }) {
+function Workspace({ market, source, interval, history, choose, edit }) {
   const { token, setToken, error, setError, api, act, busy } = useApi();
   const [tokens, setTokens] = useState(null);
   const [issued, setIssued] = useState(null);

@@ -7,6 +7,7 @@ export function GET() {
   const text = [
     '# Bonsai – Solana backtesting guide',
     introduction,
+    '[Try the public agent demo](' + absolute('/#agent') + ')',
     '[Open Studio](' + absolute(studio.path) + ') · [Read the guide](' + absolute(guide.path) + ')',
     ...questions.flatMap(({ question, answer }) => [
       '## ' + question,

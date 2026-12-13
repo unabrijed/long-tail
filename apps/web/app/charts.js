@@ -21,6 +21,7 @@ import {
 import { periods } from '@tailsmith/core';
 import { MarketInfo, TokenIcon, price, amount } from './pool-picker';
 import { Loading, Skeleton } from './loaders';
+import { Attribution } from './attribution';
 
 import { HistoryControls, IndicatorMenu } from './chart-controls';
 import { minimumBars, strategyIndicators } from './chart-data';
@@ -274,6 +275,7 @@ export function MarketChart({
           select={selectHistory}
         />
       )}
+      {expanded && <Attribution />}
     </section>
   );
 }

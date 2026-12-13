@@ -1,18 +1,10 @@
 'use client';
-import { useEffect, useRef, useState, useMemo, useTransition } from 'react';
+import { useEffect, useEffectEvent, useRef, useState, useMemo, useTransition } from 'react';
 import { preconnect } from 'react-dom';
 import dynamic from 'next/dynamic';
-import {
-  Bot,
-  ChartCandlestick,
-  Compass,
-  FileClock,
-  Terminal,
-  Search,
-  Activity,
-  ArrowLeft,
-} from 'lucide-react';
-import { template, candlesAt } from '@tailsmith/core';
+import { Bot, ChartCandlestick, Compass, FileClock, Terminal, Search, ArrowLeft } from 'lucide-react';
+import { template, candlesAt, defaultMarket, demoHistory } from '@tailsmith/core';
+import { Attribution } from './attribution';
 import { apiBase } from './api-url';
 import { loadHistory } from './history';
 import { useSimulation } from './simulation';
@@ -34,11 +26,6 @@ const tabs = {
   Bots: Bot,
   Decisions: FileClock,
   Agent: Terminal,
-};
-const defaultMarket = {
-  name: 'SOL / USDC',
-  dex: 'Orca',
-  address: 'Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE',
 };
 const initial = JSON.stringify(template, null, 2);
 
@@ -87,7 +74,10 @@ function Decisions({ result, market, back }) {
         <p className="empty">Run a backtest to inspect its decisions.</p>
       ) : (
         <>
-          <p>{market.name} · Latest 50 signals · UTC</p>
+          <div className="decisionSource">
+            <p>{market.name} · Latest 50 signals · UTC</p>
+            <Attribution />
+          </div>
           {result.decisions
             .slice(-50)
             .reverse()
@@ -112,6 +102,7 @@ function Decisions({ result, market, back }) {
 export default function Studio({ children }) {
   if (apiBase) preconnect(apiBase, { crossOrigin: 'anonymous' });
   const [tab, setTab] = useState('Studio');
+  const [workspace, setWorkspace] = useState(false);
   const [source, setSource] = useState(initial);
   const [market, setMarket] = useState(null);
   const [interval, setIntervalSize] = useState('5m');
@@ -154,8 +145,12 @@ export default function Studio({ children }) {
     setProgress(null);
     setLoadError('');
   }
-  function navigate(name) {
+  function navigate(name, privateView = false) {
     cancel();
+    setWorkspace(privateView);
+    const hash = name === 'Agent' && !privateView ? '#agent' : '';
+    if (location.hash !== hash)
+      window.history.replaceState(window.history.state, '', location.pathname + location.search + hash);
     setTab(name);
     setSearch(false);
     if (name === 'Studio' && !market) load(defaultMarket, true);
@@ -239,9 +234,26 @@ export default function Studio({ children }) {
       }
     }
   }
+  const followLink = useEffectEvent(() => {
+    const match = location.hash.match(/^#demo-(5m|15m)$/);
+    if (match) {
+      setTab('Studio');
+      setSearch(false);
+      setIntervalSize(match[1]);
+      setSource(initial);
+      setRequested(true);
+      load(defaultMarket, true, demoHistory);
+    } else {
+      navigate(location.hash === '#agent' ? 'Agent' : 'Studio');
+    }
+  });
   useEffect(() => {
-    load(defaultMarket, true);
-    return () => controller.current?.abort();
+    followLink();
+    window.addEventListener('hashchange', followLink);
+    return () => {
+      controller.current?.abort();
+      window.removeEventListener('hashchange', followLink);
+    };
   }, []);
   const picker = { load, loading, loadError, clearError: () => setLoadError('') };
   return (
@@ -308,7 +320,7 @@ export default function Studio({ children }) {
                 count={bars.length}
                 interval={interval}
                 label={label}
-                connect={() => navigate('Agent')}
+                connect={() => navigate('Agent', true)}
                 inspect={() => navigate('Decisions')}
               />
             </div>
@@ -325,6 +337,7 @@ export default function Studio({ children }) {
             )}
             {tab === 'Agent' && (
               <AgentConsole
+                workspace={workspace}
                 market={market}
                 history={history}
                 source={source}
@@ -336,10 +349,7 @@ export default function Studio({ children }) {
           </div>
         )}
         <footer>
-          <a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">
-            <Activity />
-            Data by CoinGecko API
-          </a>
+          <Attribution />
           <a href="https://www.tradingview.com/" target="_blank" rel="noreferrer">
             TradingView Lightweight Charts™ © 2025 TradingView, Inc.
           </a>

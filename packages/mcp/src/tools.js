@@ -74,9 +74,35 @@ export function createServer(request, scopes) {
   return server;
 }
 
-// One stateless transport per POST. Each tool uses the same authenticated routes as the web app.
-export async function handleMcp(body, headers, request, scopes) {
-  const server = createServer(request, scopes);
+// Do not reuse createServer with a read-only scope here. That scope can see private bots.
+export function createDemoServer(context, run) {
+  const server = new McpServer({ name: 'bonsai-demo', title: 'Bonsai demo', version: '1.0.0' });
+  const annotations = { readOnlyHint: true, destructiveHint: false, idempotentHint: true };
+  const result = (data) => ({ content: [{ type: 'text', text: JSON.stringify(data) }] });
+  server.registerTool(
+    'get_context',
+    {
+      description: 'Read the fixed Solana pool, UTC week, RSI strategy and permitted intervals.',
+      inputSchema: z.strictObject({}),
+      annotations,
+    },
+    () => result(context),
+  );
+  server.registerTool(
+    'backtest_strategy',
+    {
+      description:
+        'Replay the fixed strategy on completed CoinGecko candles. Compare runs only if inputSha256 matches. Net P&L includes fees and open positions. maxDrawdown is a percentage. Times are UTC Unix seconds. Cite the pool URL and label results as simulated.',
+      inputSchema: z.strictObject({ timeframe: z.enum(context.timeframes) }),
+      annotations,
+    },
+    async ({ timeframe }) => result(await run(timeframe)),
+  );
+  return server;
+}
+
+// One stateless transport per POST. The caller chooses a separate tool registry per endpoint.
+export async function handleMcp(body, headers, server) {
   const transport = new WebStandardStreamableHTTPServerTransport({
     sessionIdGenerator: undefined,
     enableJsonResponse: true,

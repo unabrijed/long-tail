@@ -1,8 +1,9 @@
 import { test, expect } from 'playwright/test';
-import { backtest, template } from '@tailsmith/core';
+import { backtest, template, defaultMarket } from '@tailsmith/core';
 import { series, tinyPool } from './chart-fixtures';
 
 const errors = new WeakMap();
+const metadata = { pool: defaultMarket.address, timeframe: '5m' };
 const button = (page, name) => page.getByRole('button', { name, exact: true });
 async function ready(page) {
   await page.goto('/');
@@ -18,7 +19,7 @@ test.beforeEach(async ({ page }) => {
   await page.route('**/v1/pools?**', (route) => route.fulfill({ json: { pools: [] } }));
   await page.route('**/v1/candles?**', (route) => {
     const history = new URL(route.request().url()).searchParams.get('history');
-    const data = { history, candles: series(history) };
+    const data = { ...metadata, history, candles: series(history) };
     if (history === 'recent') return route.fulfill({ json: data });
     return route.fulfill({
       contentType: 'application/x-ndjson',
@@ -128,6 +129,7 @@ test('Bots and Agent open on demand, clear workspace tokens and preserve the sel
   await expect(selected).toBeHidden();
   await token.fill('temporary-test-value');
   await nav.getByRole('button', { name: 'Agent' }).click();
+  await button(page, 'My workspace').click();
   await expect(page.getByRole('heading', { name: 'Agent access', exact: true })).toBeVisible();
   await expect(token).toHaveValue('');
   await nav.getByRole('button', { name: 'Bots' }).click();
@@ -276,7 +278,7 @@ test.describe('phone', () => {
   test('long token names and small prices fit with a selected trade', async ({ page }) => {
     await page.route('**/v1/pools?**', (route) => route.fulfill({ json: { pools: [tinyPool] } }));
     await page.route('**/v1/candles?**', (route) =>
-      route.fulfill({ json: { history: 'recent', candles: series('recent', 1e-11) } }),
+      route.fulfill({ json: { ...metadata, history: 'recent', candles: series('recent', 1e-11) } }),
     );
     await ready(page);
     await expect(page.locator('.marketButton .token')).toHaveText('🦊');
@@ -396,7 +398,9 @@ test('small token prices and short histories stay inspectable even without a bac
   await page.route(
     '**/v1/candles?**',
     (route) =>
-      route.fulfill({ json: { history: '30d', partial: true, candles: series('recent', 1e-10).slice(-12) } }),
+      route.fulfill({
+        json: { ...metadata, history: '30d', partial: true, candles: series('recent', 1e-10).slice(-12) },
+      }),
     { times: 1 },
   );
   await button(page, '30D').click();
@@ -423,7 +427,9 @@ test('small token prices and short histories stay inspectable even without a bac
 test('one completed candle and empty responses keep the chart usable', async ({ page }) => {
   await ready(page);
   await page.route('**/v1/candles?**', (route) =>
-    route.fulfill({ json: { history: '7d', partial: true, candles: series('recent').slice(-1) } }),
+    route.fulfill({
+      json: { ...metadata, history: '7d', partial: true, candles: series('recent').slice(-1) },
+    }),
   );
   await button(page, '7D').click();
   await expect(page.locator('.chartRange')).toHaveText(/1 bar$/);
@@ -432,7 +438,7 @@ test('one completed candle and empty responses keep the chart usable', async ({ 
   await button(page, 'Fit history').click();
   await button(page, 'Go to latest').click();
   await page.route('**/v1/candles?**', (route) =>
-    route.fulfill({ json: { history: '30d', partial: true, candles: [] } }),
+    route.fulfill({ json: { ...metadata, history: '30d', partial: true, candles: [] } }),
   );
   await button(page, '30D').click();
   await expect(page.locator('.chartError')).toContainText('No completed candles');

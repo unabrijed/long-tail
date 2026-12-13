@@ -17,11 +17,11 @@ export const themeColor = '#151916';
 
 export const studio = {
   path: '/',
-  title: 'Bonsai – Solana Strategy Backtesting & Paper Trading',
+  title: 'Bonsai – Solana Backtesting for Claude Code & Codex',
   description:
-    'Backtest Solana strategies on up to 30 days of CoinGecko pool data. Inspect simulated fills, run paper bots and connect Claude Code or Codex through MCP.',
+    'Compare Solana strategies with Claude Code or Codex using real CoinGecko data. Try the read-only MCP demo, inspect simulated fills and run paper bots.',
   image: '/studio-preview.png',
-  alt: 'Bonsai for Solana strategy backtesting and paper trading, above a mountain landscape.',
+  alt: 'Bonsai for Solana backtesting with AI agents, above a mountain landscape.',
 };
 
 export const guide = {

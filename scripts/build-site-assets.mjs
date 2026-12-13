@@ -22,7 +22,7 @@ try {
   }
 
   for (const [name, first, second] of [
-    ['studio', 'Solana backtesting', '& paper trading'],
+    ['studio', 'Solana backtesting', 'with AI agents'],
     ['guide', 'How to backtest', 'a Solana strategy'],
   ]) {
     const card = await render(

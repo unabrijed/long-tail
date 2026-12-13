@@ -1,0 +1,10 @@
+.env
+.env.*
+.local/
+.vercel/
+brag-output/
+node_modules/
+apps/web/.next/
+test-results/
+playwright-report/
+coverage/

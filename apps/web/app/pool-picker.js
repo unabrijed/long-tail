@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from 'react';
 import { Check, Copy, Search, SearchX, Compass, Info, ArrowUpRight, X, ChevronRight } from 'lucide-react';
 import { requireApi } from './api-url';
 import { Loading, Skeleton } from './loaders';
+import { Attribution } from './attribution';
 
 const money = new Intl.NumberFormat('en-US', {
   style: 'currency',
@@ -257,9 +258,10 @@ export function PoolPicker({ load, loading, loadError, clearError, close }) {
             <X />
           </button>
         ) : (
-          <span>Solana · CoinGecko</span>
+          <span>Solana</span>
         )}
       </div>
+      <Attribution />
       <div className="searchField">
         <Search />
         <input

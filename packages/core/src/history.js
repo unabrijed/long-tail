@@ -1,4 +1,5 @@
 const day = 86400;
+export const earliestDate = '2021-09-01';
 
 // The date picker is inclusive in UTC. The provider cursor and the internal
 // 'to' boundary are exclusive, so today's unfinished candle is never counted.
@@ -13,8 +14,9 @@ export function historyWindow(history = 'recent', now = Date.now() / 1000) {
     if (dates) {
       const [from, last] = dates.slice(1).map((date) => {
         const time = Date.parse(date + 'T00:00:00Z');
-        if (!Number.isFinite(time) || new Date(time).toISOString().slice(0, 10) !== date || time < 0)
+        if (!Number.isFinite(time) || new Date(time).toISOString().slice(0, 10) !== date)
           throw Error('Choose valid UTC dates.');
+        if (date < earliestDate) throw Error('Pool history starts in September 2021 or later.');
         return time / 1000;
       });
       if (last < from) throw Error('End date must be on or after the start date.');

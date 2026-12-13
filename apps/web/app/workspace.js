@@ -5,6 +5,7 @@ import { Bot, RefreshCw, Plus, History, ChevronDown, SlidersHorizontal, Activity
 import { ActionButton, Skeleton } from './loaders';
 import { validate } from '@tailsmith/core';
 import { TokenIcon } from './pool-picker';
+import { Attribution } from './attribution';
 
 export function useApi() {
   const [token, setToken] = useState(''),
@@ -164,6 +165,7 @@ export function BotConsole({ source, market, choose, edit }) {
             </span>
           )}
         </div>
+        {!!bots?.length && <Attribution />}
         {!bots?.length && busy ? (
           <div aria-hidden="true">
             {[55, 42, 48].map((width) => (
@@ -245,6 +247,7 @@ export function BotConsole({ source, market, choose, edit }) {
       {selected && (
         <section className="panel history">
           <h2>{selected} · Decision history</h2>
+          <Attribution />
           {!decisions.length && (
             <p>No decisions yet. Start the worker and wait for a fresh completed candle.</p>
           )}

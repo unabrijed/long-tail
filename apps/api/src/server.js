@@ -1,10 +1,11 @@
 import { botFilter, botParams, resolveTarget, tokenTarget } from './target.js';
-import { handleMcp } from '@tailsmith/mcp';
+import { createServer, createDemoServer, handleMcp } from '@tailsmith/mcp';
+import { demoContext, runBacktest, runDemo } from './backtest.js';
 import Fastify from 'fastify';
 import cors from '@fastify/cors';
 import { randomUUID, randomBytes } from 'node:crypto';
 import { PassThrough } from 'node:stream';
-import { validate, backtest, candlesAt, historyWindow, periods } from '@tailsmith/core';
+import { validate, historyWindow } from '@tailsmith/core';
 import { db } from './store.js';
 import { candlesFor, poolsFor, validAddress } from './market.js';
 import { initialState } from './paper.js';
@@ -117,10 +118,29 @@ app.get('/v1/agent/context', async (req, reply) => {
   return { scopes, target: target || null };
 });
 
-app.post('/mcp', async (req, reply) => {
+async function checkOrigin(req, reply) {
   if (req.headers.origin && req.headers.origin !== (process.env.WEB_ORIGIN || 'http://localhost:3000')) {
     return reply.code(403).send({ error: 'Unexpected origin' });
   }
+}
+
+async function sendMcp(req, reply, server) {
+  const res = await handleMcp(req.body, req.headers, server);
+  reply.header('Cache-Control', 'no-store');
+  if (res.type) reply.type(res.type);
+  return reply.code(res.status).send(res.body);
+}
+
+for (const path of ['/mcp', '/mcp/demo']) {
+  app.get(path, async (_, reply) => reply.code(405).header('Allow', 'POST').send());
+}
+
+// The demo has its own tool registry and never receives a workspace identity or route dispatcher.
+app.post('/mcp/demo', { preHandler: checkOrigin }, async (req, reply) =>
+  sendMcp(req, reply, createDemoServer(demoContext, runDemo)),
+);
+
+app.post('/mcp', { preHandler: checkOrigin }, async (req, reply) => {
   if (!(await requireScope(req, reply, 'read'))) return;
   if (req.identity.scopes.includes('tokens:manage'))
     return reply.code(403).send({ error: 'Use an issued agent token' });
@@ -134,44 +154,12 @@ app.post('/mcp', async (req, reply) => {
     });
     return { ok: res.statusCode < 400, data: res.json() };
   };
-  const res = await handleMcp(req.body, req.headers, request, req.identity.scopes);
-  reply.header('Cache-Control', 'no-store');
-  if (res.type) reply.type(res.type);
-  return reply.code(res.status).send(res.body);
+  return sendMcp(req, reply, createServer(request, req.identity.scopes));
 });
-app.get('/mcp', async (_, reply) => reply.code(405).header('Allow', 'POST').send());
 
 app.post('/v1/backtests', async (req, reply) => {
   if (!(await requireScope(req, reply, 'read'))) return;
-  const { strategy, pool } = resolveTarget(req.body, req.identity.target);
-  const timeframe = req.body?.timeframe ?? req.identity.target?.timeframe ?? '5m';
-  if (typeof timeframe !== 'string' || !Object.hasOwn(periods, timeframe)) throw Error('Invalid timeframe');
-  const history =
-    req.body?.history === undefined ? (req.identity.target?.history ?? 'recent') : req.body.history;
-  const data = await candlesFor(pool, history);
-  const candles = candlesAt(data.candles, timeframe);
-  if (candles.length < 16)
-    throw Error(
-      'Not enough complete ' +
-        timeframe +
-        ' candles. Choose a shorter interval or a market with more history.',
-    );
-  const result = backtest(strategy, candles, req.body?.assumptions);
-  const context = {
-    pool,
-    strategyName: strategy.name,
-    timeframe,
-    history,
-    partial: data.partial,
-    candleCount: candles.length,
-    from: candles[0][0],
-    to: candles.at(-1)[0],
-  };
-  if (req.body?.detail === 'summary') {
-    const { summary, assumptions, fills, mode } = result;
-    return { context, mode, summary, assumptions, fillCount: fills.length, recentFills: fills.slice(-10) };
-  }
-  return { ...result, context };
+  return runBacktest(req.body, req.identity.target);
 });
 app.get('/v1/bots', async (req, reply) => {
   if (!(await requireScope(req, reply, 'read'))) return;
