@@ -2,7 +2,7 @@
 
 **A Solana strategy studio for traders, Claude Code and Codex.** Keep a private library, compare published strategies on the same CoinGecko candles and let your agent test a copy. Follow its answer back to the pool, signal and simulated fill. Every bot starts with virtual capital. Bonsai cannot sign transactions or move funds.
 
-This branch adds personal accounts and public strategy sharing. The links below point to the existing release on `sacred`. Use [local setup](#local-setup) to try the new [trader workflow](#trader-workflow) before rollout.
+This branch adds personal accounts and public strategy sharing. The links below point to the existing release on `sacred`. Use the [local preview](#try-the-workspaces-locally) to try the new [trader workflow](#trader-workflow) before rollout.
 
 [Try the agent](https://tailsmith.vercel.app/#agent) · [Open Studio](https://tailsmith.vercel.app) · [Backtesting guide](https://tailsmith.vercel.app/guide) · [Data by CoinGecko API](https://www.coingecko.com/en/api)
 
@@ -59,12 +59,28 @@ Install Node 22+ and Yarn 1.22.22. From the repository root, run the following c
 
 ```sh
 yarn install --frozen-lockfile
-cp .env.example .env
+test -f .env || cp .env.example .env
 ```
 
-1. Set `COINGECKO_API_KEY` in the root `.env` to a server-side key with access to the Pro onchain endpoints. Leave the database fields empty for the public demo and Studio alone.
-2. Run `yarn api` and `yarn dev` in separate terminals. Open [localhost:3000](http://localhost:3000). The standalone API listens on port 4000. The web development server uses that URL by default.
-3. Run `node scripts/verify-demo.mjs http://localhost:4000` to verify the local service. Use the client configuration displayed by the local Agent tab to connect to your local server.
+Set `COINGECKO_API_KEY` in the root `.env` to a server-side key with access to the Pro onchain endpoints.
+
+### Try the workspaces locally
+
+Install PostgreSQL with `initdb` and `postgres` on your PATH or set `PG_BINDIR` to the directory containing both programs. Run as a regular user.
+
+```sh
+yarn preview:workspaces --examples
+```
+
+Open the [local leaderboard](http://127.0.0.1:3148/#leaderboard). Open a strategy, select **Clone strategy** and create your own account. The copy is private. The three example accounts use CoinGecko candles and the same scoring API as any other trader. Omit `--examples` to start empty.
+
+The command builds the web app and starts it with a paper worker and a temporary PostgreSQL server on loopback. It reads only the CoinGecko key from the root `.env` or shell and ignores existing database settings and operator tokens. **Ctrl+C discards the preview database**, including all accounts, strategies and bots you created in it. For a persistent setup, follow the steps below.
+
+### Run individual services
+
+Leave the database fields empty for the public demo and Studio alone. Run `yarn api` and `yarn dev` in separate terminals. Open [localhost:3000](http://localhost:3000). The standalone API listens on port 4000. The web development server uses that URL by default.
+
+Run `node scripts/verify-demo.mjs http://localhost:4000` to verify the local service. Use the client configuration displayed by the local Agent tab to connect to your local server.
 
 For accounts, strategy sharing, agent credentials and paper bots, use a separate PostgreSQL database. Check that `DATABASE_URL` in the root `.env` points to that database **before running migrations or starting the worker**. For a remote database with a private CA, set `DATABASE_SSL_CA_FILE` to the trusted CA file and `DATABASE_SSL_SERVERNAME` to the name on its certificate. Run `yarn migrate`, restart the API and launch `yarn worker` separately. Keep all secret values out of browser variables, screenshots and Git.
 

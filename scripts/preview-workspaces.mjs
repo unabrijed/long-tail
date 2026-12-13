@@ -1,0 +1,206 @@
+// Launch the full app against a new, disposable PostgreSQL cluster. There is
+// deliberately no option to pass an existing server, URL or data directory.
+import { execFileSync, spawn } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
+import { once } from 'node:events';
+import { existsSync, mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:net';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { setTimeout as wait } from 'node:timers/promises';
+import { parseEnv } from 'node:util';
+import pg from 'pg';
+import { defaultMarket, demoHistory, template } from '@tailsmith/core';
+
+const { hostname: host, port: webPort, origin } = new URL('http://127.0.0.1:3148');
+const next = 'node_modules/next/dist/bin/next';
+const args = process.argv.slice(2);
+if (args.some((arg) => arg !== '--examples')) throw Error('Usage: yarn preview:workspaces [--examples]');
+const apiKey =
+  process.env.COINGECKO_API_KEY ||
+  (existsSync('.env') && parseEnv(readFileSync('.env', 'utf8')).COINGECKO_API_KEY);
+if (!apiKey) throw Error('Set COINGECKO_API_KEY in the shell or the root .env file.');
+
+// Do not pass other project secrets, PG* connection settings or deployment flags to children.
+const base = { PATH: process.env.PATH, HOME: process.env.HOME, TMPDIR: process.env.TMPDIR };
+const local = resolve('.local/workspace-postgres/native/bin');
+const bin = process.env.PG_BINDIR || (existsSync(join(local, 'initdb')) ? local : '');
+function postgres(command, ...params) {
+  return execFileSync(join(bin, command), params, { env: base, stdio: ['ignore', 'ignore', 'inherit'] });
+}
+try {
+  postgres('initdb', '--version');
+  postgres('postgres', '--version');
+} catch {
+  throw Error('Install PostgreSQL with initdb and postgres on PATH or set PG_BINDIR to its bin directory.');
+}
+
+async function freePort(port) {
+  const server = createServer().listen(port, host);
+  await once(server, 'listening');
+  const selected = server.address().port;
+  await new Promise((resolve) => server.close(resolve));
+  return selected;
+}
+
+async function example(displayName, strategy, timeframe, signal) {
+  const handle = displayName.toLowerCase() + '_demo';
+  const headers = { origin, 'content-type': 'application/json', 'x-bonsai-user': handle };
+  async function post(path, body) {
+    const res = await fetch(origin + '/api/v1/' + path, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(body),
+      redirect: 'error',
+      signal,
+    });
+    const data = await res.json();
+    if (!res.ok) throw Error(path + ' failed. ' + (data.error || res.status));
+    if (path === 'account/signup') headers.cookie = res.headers.get('set-cookie').split(';')[0];
+    return data;
+  }
+  await post('account/signup', { handle, password: randomBytes(32).toString('hex') });
+  await post('account/profile', {
+    displayName,
+    bio: 'Local demo account. Testing ' + timeframe + ' candles.',
+  });
+  const saved = await post('library', {
+    pool: defaultMarket.address,
+    history: demoHistory,
+    strategy,
+    timeframe,
+  });
+  await post('library/' + saved.id + '/publish', {});
+  await post('account/logout', {});
+}
+
+await freePort(Number(webPort));
+const env = {
+  ...base,
+  NODE_ENV: 'production',
+  NEXT_TELEMETRY_DISABLED: '1',
+  WEB_ORIGIN: origin,
+  NEXT_PUBLIC_API_URL: '/api',
+  API_TOKEN: '',
+  DATABASE_URL: '',
+  DATABASE_SSL_CA: '',
+  DATABASE_SSL_CA_FILE: '',
+};
+execFileSync(process.execPath, [next, 'build', 'apps/web'], { env, stdio: 'inherit' });
+
+const port = await freePort(0);
+const dir = mkdtempSync(join(tmpdir(), 'bonsai-preview-'));
+const data = join(dir, 'data');
+const controller = new AbortController();
+const { signal } = controller;
+for (const name of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(name, () => controller.abort());
+const children = [];
+function start(label, command, params, environment = env) {
+  const child = spawn(command, params, { env: environment, stdio: ['ignore', 'ignore', 'pipe'] });
+  child.stderr.on('data', (chunk) => {
+    if (!signal.aborted) process.stderr.write(chunk);
+  });
+  const done = once(child, 'exit').then(
+    ([code, cause]) => {
+      if (!signal.aborted)
+        controller.abort(Error(label + ' stopped unexpectedly (' + (cause ?? code) + ').'));
+    },
+    (error) => controller.abort(error),
+  );
+  children.push({ child, done });
+  return done;
+}
+
+let databaseStopped;
+try {
+  const password = randomBytes(32).toString('hex');
+  const secret = join(dir, 'password');
+  writeFileSync(secret, password + '\n', { mode: 0o600 });
+  postgres(
+    'initdb',
+    '--pgdata=' + data,
+    '--username=bonsai',
+    '--auth=scram-sha-256',
+    '--pwfile=' + secret,
+    '--locale=C',
+    '--encoding=UTF8',
+    '--no-sync',
+  );
+  unlinkSync(secret);
+  // Keep the server in our process group, including on a terminal interrupt.
+  databaseStopped = start(
+    'PostgreSQL',
+    join(bin, 'postgres'),
+    [
+      '-D',
+      data,
+      '-h',
+      host,
+      '-p',
+      String(port),
+      '-c',
+      'unix_socket_directories=',
+      '-c',
+      'log_min_messages=warning',
+    ],
+    base,
+  );
+  env.DATABASE_URL = 'postgresql://bonsai:' + password + '@' + host + ':' + port + '/postgres';
+  env.COINGECKO_API_KEY = apiKey;
+  for (let attempt = 0; ; attempt++) {
+    signal.throwIfAborted();
+    const client = new pg.Client({
+      connectionString: env.DATABASE_URL,
+      connectionTimeoutMillis: 1000,
+      ssl: false,
+    });
+    try {
+      await client.connect();
+      break;
+    } catch (error) {
+      if (attempt >= 60) throw error;
+    } finally {
+      await client.end();
+    }
+    await wait(100, undefined, { signal });
+  }
+  // The worker migrates this new database before sending its first heartbeat.
+  await freePort(Number(webPort));
+  start('Worker', process.execPath, ['apps/api/src/worker.js']);
+  start('Web', process.execPath, [next, 'start', 'apps/web', '--hostname', host, '--port', webPort]);
+  for (let attempt = 0; ; attempt++) {
+    signal.throwIfAborted();
+    const health = await fetch(origin + '/api/health', {
+      signal: AbortSignal.any([signal, AbortSignal.timeout(1500)]),
+      redirect: 'error',
+    })
+      .then((r) => r.ok && r.json())
+      .catch(() => null);
+    if (health?.capabilities?.paperBots) break;
+    if (attempt >= 100) throw Error('The local web server or worker did not start.');
+    await wait(150, undefined, { signal });
+  }
+  if (args.includes('--examples')) {
+    console.log('Publishing three local examples using CoinGecko candles…');
+    await example('River', template, '15m', signal);
+    await example('Moss', { ...template, name: 'Measured entries', orderUsd: 50 }, '5m', signal);
+    await example('Cedar', { ...template, name: 'Hourly reversals', orderUsd: 200 }, '1h', signal);
+  }
+  console.log('\nOpen ' + origin + (args.includes('--examples') ? '/#leaderboard' : '/'));
+  console.log('Press Ctrl+C to stop and discard this preview database.\n');
+  signal.throwIfAborted();
+  await once(signal, 'abort');
+} catch (error) {
+  if (!signal.aborted) throw error;
+} finally {
+  controller.abort();
+  for (const { child } of children) {
+    if (child.exitCode === null && child.signalCode === null) child.kill('SIGINT');
+  }
+  // PostgreSQL handles SIGINT with a fast shutdown, even with clients connected.
+  await databaseStopped;
+  rmSync(dir, { recursive: true, force: true });
+  await Promise.all(children.map(({ done }) => done));
+  console.log('Preview stopped and temporary database removed.');
+}
+if (signal.reason.name !== 'AbortError') throw signal.reason;
