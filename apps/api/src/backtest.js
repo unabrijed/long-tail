@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import { backtest, candlesAt, defaultMarket, demoHistory, periods, template } from '@tailsmith/core';
 import { candlesFor } from './market.js';
 import { resolveTarget } from './target.js';
@@ -57,7 +56,7 @@ export async function runBacktest(body, target, { requireComplete = false } = {}
     fetchedAt: data.fetchedAt,
     inputTimeframe: data.timeframe,
     inputCandleCount: data.candles.length,
-    inputSha256: createHash('sha256').update(JSON.stringify(data.candles)).digest('hex'),
+    inputSha256: data.inputSha256,
     pool,
     strategyName: strategy.name,
     timeframe,

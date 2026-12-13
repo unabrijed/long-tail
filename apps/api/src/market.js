@@ -1,4 +1,5 @@
 import { historyWindow } from '@tailsmith/core';
+import { createHash } from 'node:crypto';
 
 const inflight = new Map();
 const candleCache = new Map();
@@ -97,7 +98,8 @@ export async function candlesFor(pool, history = 'recent', { onProgress, signal 
   }
   const candles = [...rows.values()].sort((a, b) => a[0] - b[0]);
   const partial = from !== null && candles.length < (to - from) / 300;
-  return { candles, pool, history, partial, timeframe: '5m', source: 'CoinGecko API', fetchedAt };
+  const inputSha256 = createHash('sha256').update(JSON.stringify(candles)).digest('hex');
+  return { candles, pool, history, partial, inputSha256, timeframe: '5m', source: 'CoinGecko API', fetchedAt };
 }
 
 function usd(value) {

@@ -1,4 +1,18 @@
-import {db,migrate,lockedBot} from './store.js';import {candlesFor} from './market.js';import {paperTick} from './paper.js';
-await migrate();let stopping=false;process.on('SIGTERM',()=>{stopping=true});process.on('SIGINT',()=>{stopping=true});
-async function cycle(){await db.query("INSERT INTO worker_health VALUES('paper',now()) ON CONFLICT(id) DO UPDATE SET heartbeat=now()");const {rows}=await db.query("SELECT id FROM bots WHERE status='running' ORDER BY updated_at LIMIT 50");for(const {id}of rows){if(stopping)break;try{await lockedBot(id,async(client,bot)=>{if(bot.status!=='running')return;try{const {candles}=await candlesFor(bot.pool);const result=paperTick(bot.strategy,bot.state,candles);if(result){const inserted=await client.query('INSERT INTO decisions(bot_id,event_key,payload) VALUES($1,$2,$3) ON CONFLICT DO NOTHING RETURNING id',[id,String(result.decision.time),result.decision]);if(inserted.rowCount)await client.query('UPDATE bots SET state=$2,updated_at=now() WHERE id=$1',[id,result.state])}await client.query('UPDATE bots SET heartbeat=now(),error=NULL WHERE id=$1',[id])}catch(e){await client.query('UPDATE bots SET heartbeat=now(),error=$2 WHERE id=$1',[id,String(e.message).slice(0,500)])}})}catch(e){console.error('Bot cycle failed',id,e.message)}}}
-while(!stopping){try{await cycle()}catch(e){console.error('Worker cycle failed',e.message)}for(let i=0;i<30&&!stopping;i++)await new Promise(r=>setTimeout(r,1000))}await db.end();
+import { db, migrate } from './store.js';
+import { workerCycle } from './worker-cycle.js';
+
+await migrate();
+let stopping = false;
+for (const signal of ['SIGTERM', 'SIGINT'])
+  process.on(signal, () => {
+    stopping = true;
+  });
+while (!stopping) {
+  try {
+    await workerCycle({ stopping: () => stopping });
+  } catch (e) {
+    console.error('Worker cycle failed', e.message);
+  }
+  for (let i = 0; i < 30 && !stopping; i++) await new Promise((resolve) => setTimeout(resolve, 1000));
+}
+await db.end();

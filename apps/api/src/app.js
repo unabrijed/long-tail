@@ -6,18 +6,25 @@ import cors from '@fastify/cors';
 import { randomUUID, randomBytes } from 'node:crypto';
 import { PassThrough } from 'node:stream';
 import { validate, historyWindow } from '@tailsmith/core';
-import { db } from './store.js';
+import { db, transaction } from './store.js';
+import { origins, registerAccounts, sessionIdentity, requireAccount, fail } from './accounts.js';
+import { registerLibrary } from './library.js';
 import { candlesFor, poolsFor, validAddress } from './market.js';
 import { initialState } from './paper.js';
 import { identify, hash } from './auth.js';
-export const app = Fastify({ logger: { redact: ['req.headers.authorization'] }, bodyLimit: 262144 });
+export const app = Fastify({
+  logger: { redact: ['req.headers.authorization', 'req.headers.cookie'] },
+  bodyLimit: 262144,
+});
 await app.register(cors, {
   methods: ['GET', 'HEAD', 'POST', 'DELETE'],
-  origin: process.env.WEB_ORIGIN || 'http://localhost:3000',
+  origin: origins,
+  credentials: true,
 });
 const limits = new Map();
 app.addHook('onRequest', async (req, reply) => {
   reply.header('X-Robots-Tag', 'noindex, nofollow');
+  reply.header('Cache-Control', 'no-store');
   const now = Date.now(),
     old = limits.get(req.ip);
   const entry = old && now - old.at < 60000 ? old : { at: now, n: 0 };
@@ -42,11 +49,14 @@ app.setErrorHandler((err, req, reply) => {
     .code(err.statusCode || 400)
     .send({ error: err.statusCode === 500 ? 'Internal server error' : err.message });
 });
-async function requireScope(req, reply, scope) {
+async function requireScope(req, reply, scope, { bearerOnly = false } = {}) {
   const token = req.headers.authorization?.replace(/^Bearer /, '');
-  req.identity = await identify(token, process.env.API_TOKEN, db);
+  req.identity =
+    token !== undefined || bearerOnly
+      ? await identify(token, process.env.API_TOKEN, db)
+      : await sessionIdentity(req);
   if (!req.identity) {
-    reply.code(401).send({ error: 'Valid API token required' });
+    reply.code(401).send({ error: 'Sign in or provide a valid API token.' });
     return false;
   }
   if (!req.identity.scopes.includes(scope)) {
@@ -59,6 +69,8 @@ async function requireScope(req, reply, scope) {
   }
   return true;
 }
+registerAccounts(app);
+registerLibrary(app);
 const uuid = (s) =>
   typeof s === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s);
 app.get('/health', async () => {
@@ -123,7 +135,7 @@ app.get('/v1/agent/context', async (req, reply) => {
 });
 
 async function checkOrigin(req, reply) {
-  if (req.headers.origin && req.headers.origin !== (process.env.WEB_ORIGIN || 'http://localhost:3000')) {
+  if (req.headers.origin && !origins.includes(req.headers.origin)) {
     return reply.code(403).send({ error: 'Unexpected origin' });
   }
 }
@@ -145,7 +157,7 @@ app.post('/mcp/demo', { preHandler: checkOrigin }, async (req, reply) =>
 );
 
 app.post('/mcp', { preHandler: checkOrigin }, async (req, reply) => {
-  if (!(await requireScope(req, reply, 'read'))) return;
+  if (!(await requireScope(req, reply, 'read', { bearerOnly: true }))) return;
   if (req.identity.scopes.includes('tokens:manage'))
     return reply.code(403).send({ error: 'Use an issued agent token' });
   const request = async (url, method = 'GET', payload) => {
@@ -169,7 +181,9 @@ app.get('/v1/bots', async (req, reply) => {
   if (!(await requireScope(req, reply, 'read'))) return;
   return (
     await db.query(
-      'SELECT * FROM bots WHERE ' + botFilter + ' ORDER BY created_at DESC',
+      'SELECT id,name,pool,strategy,status,state,created_at,updated_at,heartbeat,error FROM bots WHERE ' +
+        botFilter +
+        ' ORDER BY created_at DESC',
       botParams(req.identity),
     )
   ).rows;
@@ -178,9 +192,7 @@ app.post('/v1/bots', async (req, reply) => {
   if (!(await requireScope(req, reply, 'strategy:write'))) return;
   const { strategy, pool } = resolveTarget(req.body, req.identity.target);
   const id = randomUUID();
-  const client = await db.connect();
-  try {
-    await client.query('BEGIN');
+  await transaction(async (client) => {
     await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [req.identity.owner]);
     const count = await client.query('SELECT count(*) FROM bots WHERE owner=$1', [req.identity.owner]);
     if (Number(count.rows[0].count) >= 20) throw Error('Workspace limit: 20 bots');
@@ -192,13 +204,7 @@ app.post('/v1/bots', async (req, reply) => {
       strategy,
       initialState(),
     ]);
-    await client.query('COMMIT');
-  } catch (e) {
-    await client.query('ROLLBACK');
-    throw e;
-  } finally {
-    client.release();
-  }
+  });
   return reply.code(201).send({ id, status: 'stopped' });
 });
 app.post('/v1/bots/:id/:action', async (req, reply) => {
@@ -214,6 +220,23 @@ app.post('/v1/bots/:id/:action', async (req, reply) => {
   );
   if (!result.rowCount) return reply.code(404).send({ error: 'Bot not found' });
   return result.rows[0];
+});
+app.delete('/v1/bots/:id', { preHandler: requireAccount }, async (req) => {
+  const { id } = req.params;
+  if (!uuid(id)) fail(400, 'Invalid bot ID');
+  await transaction(async (client) => {
+    const {
+      rows: [bot],
+    } = await client.query('SELECT status FROM bots WHERE id=$1 AND owner=$2 FOR UPDATE', [
+      id,
+      req.identity.owner,
+    ]);
+    if (!bot) fail(404, 'Bot not found');
+    if (bot.status !== 'stopped') fail(409, 'Stop the bot before deleting it.');
+    await client.query('DELETE FROM decisions WHERE bot_id=$1', [id]);
+    await client.query('DELETE FROM bots WHERE id=$1 AND owner=$2', [id, req.identity.owner]);
+  });
+  return { deleted: true };
 });
 app.get('/v1/bots/:id/decisions', async (req, reply) => {
   if (!(await requireScope(req, reply, 'read'))) return;
@@ -231,7 +254,7 @@ app.get('/v1/tokens', async (req, reply) => {
   if (!(await requireScope(req, reply, 'tokens:manage'))) return;
   return (
     await db.query(
-      'SELECT id,name,scopes,target,created_at,revoked_at FROM agent_tokens WHERE owner=$1 ORDER BY created_at DESC',
+      'SELECT id,name,scopes,target,created_at,revoked_at FROM agent_tokens WHERE owner=$1 ORDER BY revoked_at DESC NULLS FIRST,created_at DESC LIMIT 100',
       [req.identity.owner],
     )
   ).rows;
@@ -251,14 +274,20 @@ app.post('/v1/tokens', async (req, reply) => {
     throw Error('Provide name and valid scopes');
   const id = randomUUID(),
     token = 'ts_' + randomBytes(32).toString('hex');
-  await db.query('INSERT INTO agent_tokens(id,owner,name,hash,scopes,target) VALUES($1,$2,$3,$4,$5,$6)', [
-    id,
-    req.identity.owner,
-    name,
-    hash(token),
-    JSON.stringify(scopes),
-    target,
-  ]);
+  await transaction(async (client) => {
+    const owner = req.identity.owner;
+    await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [owner]);
+    const { rows } = await client.query(
+      'SELECT count(*) FROM agent_tokens WHERE owner=$1 AND revoked_at IS NULL',
+      [owner],
+    );
+    if (Number(rows[0].count) >= 20)
+      throw Error('Revoke a credential first. Each workspace allows 20 active tokens.');
+    await client.query(
+      'INSERT INTO agent_tokens(id,owner,name,hash,scopes,target) VALUES($1,$2,$3,$4,$5,$6)',
+      [id, owner, name, hash(token), JSON.stringify(scopes), target],
+    );
+  });
   reply.header('Cache-Control', 'no-store');
   return { id, token, scopes, target };
 });

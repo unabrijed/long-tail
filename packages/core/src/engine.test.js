@@ -14,3 +14,12 @@ test('backtest intervals use only whole aligned periods and sum volume',async()=
  assert.equal(candlesAt(candles,'5m'),candles);
  assert.throws(()=>candlesAt(candles,'4h'),/Choose/);
 });
+
+test('nested strategies have a total work limit and decisions omit unrecognized fields', () => {
+  const condition = {field:'price',op:'gt',value:1,privateNote:'should never leave the editor'};
+  const group = {all:Array(16).fill(condition)};
+  assert.throws(()=>backtest({...template,entry:{any:Array(4).fill(group)}},candles),/64 conditions/);
+  assert.throws(()=>backtest({...template,entry:{...group,any:[condition]}},candles),/Invalid condition group/);
+  assert.throws(()=>backtest({...template,name:'x'.repeat(81)},candles),/80 characters/);
+  assert.equal(evaluate(condition,{price:2}).privateNote,undefined);
+});

@@ -68,17 +68,37 @@ export function makeIndicators() {
 }
 
 const fields=new Set(['price','rsi','emaFast','emaSlow','openPositions','closedTrades','unrealizedPnl','barsSinceClose']);
-export function validate(strategy){
-  if(!strategy || strategy.version!==1)throw new Error('Strategy version must be 1');
-  if(typeof strategy.name!=='string'||!strategy.name.trim())throw new Error('Name required');
-  for(const key of ['orderUsd','maxExposureUsd'])if(!Number.isFinite(strategy[key])||strategy[key]<=0)throw new Error(key+' must be positive');
-  const walk=(rule,depth=0)=>{if(depth>8)throw new Error('Rule nesting exceeds limit');if(rule?.all||rule?.any){const rows=rule.all||rule.any;if(!Array.isArray(rows)||!rows.length||rows.length>20)throw new Error('Invalid condition group');rows.forEach(x=>walk(x,depth+1));return}if(!fields.has(rule?.field)||!['lt','gt','eq','lte','gte'].includes(rule.op)||!Number.isFinite(rule.value))throw new Error('Invalid condition')};
-  walk(strategy.entry);walk(strategy.exit);return strategy;
+export function validate(strategy) {
+  if (!strategy || strategy.version !== 1) throw new Error('Strategy version must be 1');
+  if (typeof strategy.name !== 'string' || !strategy.name.trim()) throw new Error('Name required');
+  if (strategy.name.length > 80 || /[\u0000-\u001f\u007f]/.test(strategy.name))
+    throw new Error('Use a strategy name up to 80 characters.');
+  for (const key of ['orderUsd', 'maxExposureUsd'])
+    if (!Number.isFinite(strategy[key]) || strategy[key] <= 0) throw new Error(key + ' must be positive');
+  // Each condition produces one decision record per bar. Bound the total even
+  // for nested rules supplied by JSON, imported strategies and agent clients.
+  let count = 0;
+  function walk(rule, depth = 0) {
+    if (++count > 64) throw new Error('Use up to 64 conditions and groups per strategy.');
+    if (depth > 8) throw new Error('Rule nesting exceeds limit');
+    if (rule?.all || rule?.any) {
+      const rows = rule.all || rule.any;
+      if (!Array.isArray(rows) || !rows.length || rows.length > 20 || (rule.all && rule.any))
+        throw new Error('Invalid condition group');
+      rows.forEach(child => walk(child, depth + 1));
+      return;
+    }
+    if (!fields.has(rule?.field) || !['lt','gt','eq','lte','gte'].includes(rule.op) || !Number.isFinite(rule.value))
+      throw new Error('Invalid condition');
+  }
+  walk(strategy.entry);
+  walk(strategy.exit);
+  return strategy;
 }
 export function evaluate(rule,context){
   if(rule.all||rule.any){const children=(rule.all||rule.any).map(x=>evaluate(x,context));return {passed:rule.all?children.every(x=>x.passed):children.some(x=>x.passed),children}}
   const actual=context[rule.field];const passed=Number.isFinite(actual)&&({lt:()=>actual<rule.value,gt:()=>actual>rule.value,eq:()=>actual===rule.value,lte:()=>actual<=rule.value,gte:()=>actual>=rule.value}[rule.op]?.()??false);
-  return {...rule,actual:actual??null,passed};
+  return {field:rule.field,op:rule.op,value:rule.value,actual:actual??null,passed};
 }
 export const template={version:1,name:'RSI recovery',orderUsd:100,maxExposureUsd:1000,entry:{all:[{field:'rsi',op:'lt',value:30},{field:'openPositions',op:'eq',value:0},{field:'barsSinceClose',op:'gte',value:3}]},exit:{any:[{field:'rsi',op:'gt',value:65},{field:'unrealizedPnl',op:'lte',value:-5}]}};
 export function backtest(strategy,input,{capital=10000,feeBps=30,slippageBps=50}={}){
@@ -134,3 +154,5 @@ export function candlesAt(candles, timeframe='5m') {
   }
   return rows;
 }
+
+export { portfolio } from './portfolio.js';
