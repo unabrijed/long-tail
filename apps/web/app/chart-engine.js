@@ -15,6 +15,8 @@ import {
 const quiet = { lastValueVisible: false, priceLineVisible: false, crosshairMarkerVisible: false };
 const maxBarSpacing = 64;
 const endGap = 40;
+// Reserve room for the initial five-digit equity scale before the series loads.
+const axisWidth = 76;
 const date = new Intl.DateTimeFormat('en-GB', {
   month: 'short',
   day: 'numeric',
@@ -67,7 +69,7 @@ export function createPlot(host, { inspect, select, layout }) {
     grid: { vertLines: grid, horzLines: grid },
     crosshair: { mode: CrosshairMode.Normal, vertLine: hair, horzLine: hair },
     localization: { locale: 'en-US', timeFormatter: (time) => date.format(time * 1000) },
-    rightPriceScale: { borderColor: edge, minimumWidth: 72, entireTextOnly: true },
+    rightPriceScale: { borderColor: edge, minimumWidth: axisWidth, entireTextOnly: true },
     timeScale: {
       borderColor: edge,
       timeVisible: true,
@@ -85,6 +87,9 @@ export function createPlot(host, { inspect, select, layout }) {
     handleScale: { pinch: true, mouseWheel: true, axisPressedMouseMove: true, axisDoubleClickReset: true },
     kineticScroll: { touch: !matchMedia('(prefers-reduced-motion: reduce)').matches },
   });
+  // Lightweight Charts positions its canvases with a layout table. The keyboard
+  // controls and text legend belong to the surrounding plot, not a data grid.
+  host.querySelector('table')?.setAttribute('role', 'presentation');
   const scale = chart.timeScale();
   const candles = chart.addSeries(CandlestickSeries, {
     upColor: up,
@@ -235,7 +240,7 @@ export function createPlot(host, { inspect, select, layout }) {
   function latest() {
     reset();
     // Center very short histories once each candle reaches its maximum width.
-    const width = scale.width() || host.clientWidth - 72;
+    const width = scale.width() || host.clientWidth - axisWidth;
     const barSpacing = Math.min(maxBarSpacing, Math.max(8, (width - endGap) / previous.bars.length));
     const spare = width - barSpacing * previous.bars.length;
     const centered = spare > 2 * endGap;

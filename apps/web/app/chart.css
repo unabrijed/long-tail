@@ -34,6 +34,9 @@ body:has(.expandedChart) {overflow:hidden}
 .toolbar button[aria-pressed=true],.periods [aria-pressed=true],.indicatorMenu [aria-expanded=true] {
   background:var(--soft);color:var(--accent);
 }
+@container (min-width: 511px) {
+  .toolbar .interval {width:3.25em;padding-inline:0}
+}
 .toolbar .toolGap {flex:1}
 .toolbar .lucide {width:16px;height:16px}
 .indicatorMenu {position:relative;z-index:5}

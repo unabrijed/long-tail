@@ -150,7 +150,12 @@ export function MarketChart({
       </div>
       <div className="toolbar" role="group" aria-label="Chart tools">
         {Object.keys(periods).map((period) => (
-          <button key={period} aria-pressed={period === interval} onClick={() => change(period)}>
+          <button
+            className="interval"
+            key={period}
+            aria-pressed={period === interval}
+            onClick={() => change(period)}
+          >
             {period}
           </button>
         ))}
