@@ -12,7 +12,7 @@ function Pulse() {
 
 export function Loading({ children, emblem = false }) {
   return (
-    <span className={emblem ? 'loading emblem' : 'loading'} role="status">
+    <span className={emblem ? 'loading emblem' : 'loading'} role="status" data-nosnippet="">
       {emblem ? (
         <span className="halo" aria-hidden="true">
           <img src="/bonsai.svg" width="40" height="40" alt="" />

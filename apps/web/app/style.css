@@ -16,7 +16,25 @@
   --red:#ff7980;
 }
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 'Inter Variable',Arial,sans-serif;letter-spacing:-.015em;font-variant-numeric:tabular-nums}
+/* Match Arial to the bundled Inter Latin font while it downloads. */
+@font-face {
+  font-family:'Inter Fallback';
+  src:local('Arial');
+  size-adjust:107.89%;
+  ascent-override:89.79%;
+  descent-override:22.36%;
+  line-gap-override:0%;
+}
+@font-face {
+  font-family:'Inter Fallback';
+  src:local('Arial Bold'),local('Arial-BoldMT');
+  font-weight:550 900;
+  size-adjust:101%;
+  ascent-override:95.92%;
+  descent-override:23.88%;
+  line-gap-override:0%;
+}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 'Inter Variable','Inter Fallback',Arial,sans-serif;letter-spacing:-.015em;font-variant-numeric:tabular-nums}
 h2,h3,p{margin:0}
 h2,h3,strong,b{font-weight:600}
 h2{font-size:16px;letter-spacing:-.03em}
@@ -60,6 +78,23 @@ kbd{margin-left:auto;font:12px 'Inter Variable',sans-serif;background:var(--surf
 .paper{color:var(--gold);padding:7px 12px;background:#2f2b21;border:1px solid #4c4230;border-radius:7px}
 .paper i{display:block;width:7px;height:7px;border-radius:50%;background:currentColor}
 main{max-width:1860px;margin:auto;padding:14px 16px 0}
+.studioIntro{display:flex;align-items:center;flex-wrap:wrap;gap:4px 16px;padding:0 4px;margin:-5px 0 9px}
+.studioIntro h1{margin:0;font-size:17px;letter-spacing:-.035em;font-weight:600}
+.studioIntro p,.studioIntro a{font-size:13px}
+.studioIntro a{color:var(--accent);margin-left:auto;min-height:32px;font-weight:500}
+.studioIntro a:hover{text-decoration:underline;text-underline-offset:3px}
+body:has(.expandedChart) .studioIntro{visibility:hidden}
+@media(max-width:900px){
+ .studioIntro p{display:none}
+ .studioIntro a{min-height:38px;font-size:12px;gap:5px}
+ .studioIntro h1{font-size:15px}
+ .studioIntro{gap:0 6px;margin:-8px 0 4px}
+}
+@media(scripting:none){
+ main .studio,.studioHeader nav,.studioHeader button{display:none}
+ .studioHeader{height:64px;padding-block:0;justify-content:space-between}
+ .studioIntro p{display:block;order:1;width:100%}
+}
 .studio{display:grid;grid-template-columns:minmax(0,1fr) clamp(370px,29vw,440px);gap:12px}
 .panel{min-width:0;background:var(--panel);border:1px solid var(--edge);border-radius:12px}
 .panelHead{height:60px;border-bottom:1px solid var(--edge);padding:0 19px}
@@ -77,8 +112,9 @@ main{max-width:1860px;margin:auto;padding:14px 16px 0}
 .quote::after{
   content:"";
   flex:1 1 0;
+  max-width:350px;
   align-self:stretch;
-  margin:-14px -54px -14px -8px;
+  margin:-14px -54px -14px auto;
   background:url("/ridge.svg") right bottom / auto 100% no-repeat;
   mask-image:linear-gradient(to left,transparent,#000 min(18%,58px),#000 min(65%,215px),transparent min(100%,350px));
   opacity:.8;
@@ -93,7 +129,7 @@ main{max-width:1860px;margin:auto;padding:14px 16px 0}
 .lastPrice small{font-weight:550}
 .lastPrice span{color:var(--muted);font-weight:400}
 .metric{display:grid;gap:4px;font-size:14px;font-weight:540}
-.quote>.iconButton,.tabs button:last-child{margin-left:auto}
+.tabs button:last-child{margin-left:auto}
 .switch button{padding:6px 10px;font-size:12px;border-radius:5px}
 .switch [aria-pressed=true]{background:var(--soft);color:var(--accent)}
 .divider{display:block;height:16px;width:1px;background:var(--outline);margin:0 8px}
@@ -217,7 +253,7 @@ body:has(dialog[open]){overflow:hidden}
  .marketButton,.lastPrice{font-size:16px}
  .marketButton{gap:6px}
  .metric,.metric:last-of-type,.quote::after{display:none}
- .quote>.iconButton{padding:5px}
+ .quote>.iconButton{padding:5px;margin-left:auto}
  .editor{display:flex;padding:14px}
  .conditions{margin-top:2px}
  .rule{grid-template-columns:minmax(0,1fr) 54px 20% 20px;gap:6px}

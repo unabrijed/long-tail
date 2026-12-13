@@ -1,0 +1,181 @@
+.header {
+  justify-content: space-between;
+  padding: 0 max(18px, (100vw - 1064px) / 2);
+  height: 64px;
+}
+
+.open {
+  background: var(--accent);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  padding: 10px 15px;
+  border-radius: 7px;
+}
+
+.open:active {
+  background: #85c79c;
+}
+.guide {
+  max-width: 1112px;
+  padding: 0 24px;
+}
+.intro {
+  position: relative;
+  isolation: isolate;
+  padding: 62px 0 50px;
+  border-bottom: 1px solid var(--edge);
+}
+
+.landscape {
+  position: absolute;
+  inset: auto 0 0;
+  width: 100%;
+  height: min(22vw, 210px);
+  object-fit: cover;
+  object-position: right -105px bottom;
+  mask-image: linear-gradient(90deg, transparent 53%, black 74%);
+  z-index: -1;
+}
+
+.intro h1 {
+  margin: 0 0 18px;
+  font:
+    500 clamp(36px, 5vw, 56px)/1.08 Georgia,
+    serif;
+  letter-spacing: -0.045em;
+  color: #f4f2e7;
+  text-wrap: balance;
+}
+
+.guide p,
+.guide li {
+  color: #bec9c0;
+  font-size: 16px;
+  line-height: 1.75;
+  text-wrap: pretty;
+}
+
+.intro p {
+  max-width: min(55%, 560px);
+}
+.body {
+  display: grid;
+  grid-template-columns: 218px minmax(0, 700px);
+  gap: clamp(32px, 8vw, 110px);
+  margin: 42px 0;
+}
+
+.body nav {
+  position: sticky;
+  top: 24px;
+  height: fit-content;
+  display: grid;
+  gap: 0;
+  color: var(--muted);
+}
+
+.body nav strong {
+  margin-bottom: 10px;
+  color: var(--text);
+}
+.body nav a {
+  min-height: 38px;
+}
+.body section {
+  scroll-margin-top: 24px;
+  padding-bottom: 30px;
+}
+.body section + section {
+  padding-top: 30px;
+  border-top: 1px solid var(--edge);
+}
+.body h2 {
+  display: block;
+  font-size: clamp(21px, 2.2vw, 25px);
+  line-height: 1.3;
+  margin-bottom: 12px;
+  text-wrap: balance;
+}
+
+.body section:target h2 {
+  color: var(--accent);
+}
+.body ol {
+  margin: 0;
+  padding-left: 24px;
+}
+.body li {
+  padding-left: 6px;
+}
+.body li::marker {
+  color: var(--accent);
+  font-weight: 500;
+}
+.body li + li {
+  margin-top: 12px;
+}
+.body footer {
+  padding: 12px 0;
+  border-top: 1px solid var(--edge);
+  font-size: 14px;
+}
+.body footer a {
+  min-height: 42px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .body nav a:hover {
+    color: var(--accent);
+  }
+  .open:hover {
+    background: #b5edc6;
+  }
+}
+
+@media (max-width: 840px) {
+  .guide {
+    max-width: 700px;
+    padding: 0 20px;
+  }
+  .intro {
+    padding: 36px 0 clamp(108px, 22vw, 150px);
+  }
+  .landscape {
+    height: clamp(108px, 22vw, 150px);
+    object-position: 85% bottom;
+    mask-image: none;
+  }
+  .intro p {
+    max-width: none;
+  }
+  .body {
+    grid-template-columns: minmax(0, 1fr);
+    margin: 24px 0;
+    gap: 26px;
+  }
+  .body nav {
+    position: static;
+    order: 0;
+    grid-template-columns: repeat(2, 1fr);
+    column-gap: 12px;
+    height: auto;
+  }
+  .body nav strong {
+    grid-column: 1 / -1;
+  }
+  .body nav a {
+    min-height: 42px;
+    color: var(--accent);
+  }
+  .body footer {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-height: 410px) {
+  .body nav {
+    position: static;
+  }
+}

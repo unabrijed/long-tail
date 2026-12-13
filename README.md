@@ -55,20 +55,36 @@ Bot state and decision insertion commit atomically under a PostgreSQL row lock. 
 
 `yarn test` runs engine, market data and authentication tests. Set `TEST_DATABASE_URL` to a dedicated test database to also run real PostgreSQL/API/MCP integration coverage. Never use a production database for integration tests. The test creates and deletes its own records and launches an API on localhost:14567. `yarn build` validates the frontend.
 
-Run `yarn playwright install chromium` once, then `yarn test:charts` to test Studio with deterministic candle fixtures and no CoinGecko key. The suite launches a web server on port 3145 unless `CHART_TEST_URL` points to an existing Studio server with an API URL configured.
+Run `yarn playwright install chromium` once, then `yarn test:web` for Studio and public discovery checks, or `yarn test:charts` for just the chart suite. The tests use deterministic candles and need no CoinGecko key. They launch a web server on port 3145 unless `CHART_TEST_URL` points to an existing Studio server with an API URL configured.
 
 To check the chart in WebKit, run `yarn playwright install webkit` and `yarn test:charts --browser=webkit`. The multi-touch gesture test runs in Chromium because it uses the Chrome DevTools Protocol.
 
+## Search, sharing and AI readers
+
+Studio (`/`) and the backtesting guide (`/guide`) are the two public pages in `/sitemap.xml`. Studio tabs, tokens, pool queries and simulation results have no separate public URLs. Both pages render their titles, descriptions, canonical links, Open Graph and X cards, and Schema.org JSON-LD at build time. The guide also works without JavaScript.
+
+Set `SITE_URL` to the public web origin in Vercel or `apps/web/.env.local` before building if it differs from `https://tailsmith.vercel.app`. Use that same public origin for preview builds. Non-production Vercel builds send `noindex, nofollow` in the HTML and omit the sitemap from `/robots.txt`. Crawlers can read those directives. The separate Railway API discourages crawling with its own `/robots.txt` and sends `X-Robots-Tag` on responses.
+
+For optional site verification, set `GOOGLE_SITE_VERIFICATION` and `BING_SITE_VERIFICATION` to the public `content` values from [Google Search Console](https://support.google.com/webmasters/answer/9008080) and [Bing Webmaster Tools](https://www.bing.com/webmasters/). Rebuild, verify the homepage tags and submit `/sitemap.xml` for the public origin.
+
+The [guide content](apps/web/app/guide/content.js) supplies the visible answers, structured FAQ and `/llms-full.txt`. The short [llms.txt](https://llmstxt.org/) index links to the public sources. Run `yarn assets` after changing the artwork or share card copy to regenerate the PNG previews, browser icons and install icons in `apps/web/public` with local Chromium. Commit the generated files with their source.
+
 ## Hosting
 
-Testing preview: https://tailsmith.vercel.app. API: https://tailsmith-api-production.up.railway.app. Web Analytics is enabled.
+The [public web app](https://tailsmith.vercel.app) uses the [Railway API](https://tailsmith-api-production.up.railway.app/health). Web Analytics is enabled.
 
 Vercel uses `apps/web` as root. Its checked-in configuration installs with `cd ../.. && yarn install --frozen-lockfile` and builds with `yarn build`. `NEXT_PUBLIC_API_URL` points to the Railway API. Git production branch: `sacred`.
 
 Railway hosts the API, worker, and Postgres with Railpack; no local Docker is required. Both services run `yarn start`: set `TAILSMITH_SERVICE=api` for API (migrations run at startup), and `TAILSMITH_SERVICE=worker` for the worker. Both need `DATABASE_URL` referencing the Railway private Postgres URL, `COINGECKO_API_KEY`, inline `DATABASE_SSL_CA`, and `DATABASE_SSL_SERVERNAME=postgres.railway.internal`; API also needs `API_TOKEN` and `WEB_ORIGIN=https://tailsmith.vercel.app`. `/health` reports database connectivity and worker heartbeat.
 
-Vercel follows Git pushes. Railway uses a separate deployment. For API changes, run `railway up --service tailsmith-api --environment production` from the project root. Verify the release with `/health`, `/v1/pools?q=JUP` and an authenticated MCP check before publishing a frontend that depends on it. The linked Railway service may be the worker, so specify the API service explicitly.
+### Release checks
+
+1. Deploy the Railway API first with `railway up --service tailsmith-api --environment production` from the project root. Name the service explicitly because the CLI may be linked to the worker. Deploy the worker separately when shared market or simulation code changes.
+2. Check `/health` for a connected database and a recent worker heartbeat. Test `/v1/pools?q=JUP`, a 7D or 30D backtest and a scoped MCP connection. A candles request for a valid pool with `history=31d` should return HTTP 400. Older API releases can silently return Recent instead.
+3. A push to `sacred` publishes the frontend through Vercel. Check both public pages, their share images, the sitemap, robots rules and Markdown on the public domain. Verify the canonical URLs and indexing directives before submitting the sitemap.
 
 ## Remaining scope
 
-Wallet sign-in, signed swaps, additional indicators/templates, independent historical-run persistence, executable paper quotes and live paper-fill verification remain. The app is not yet submission-ready.
+The next checks are to verify a forward paper fill on fresh candles and confirm it survives a worker restart without duplication. Saving independent historical runs would let users revisit a result with the exact strategy, market, candles and assumptions that produced it.
+
+Wallet sign-in, signed swaps, additional indicators and templates, and executable paper quotes remain open. The app is not yet submission-ready.

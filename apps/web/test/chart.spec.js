@@ -113,6 +113,31 @@ test('visiting Decisions keeps the chart view and indicator settings', async ({ 
   await expect(time).toHaveText(inspected);
 });
 
+test('Bots and Agent open on demand, clear workspace tokens and preserve the selected trade', async ({
+  page,
+}) => {
+  await ready(page);
+  await page.locator('.tabs button').nth(1).click();
+  await page.locator('.fills td button').first().click();
+  const selected = page.locator('.tradeCard.pinned');
+  const trade = await selected.innerText();
+  const nav = page.getByRole('navigation');
+  const token = page.getByLabel('Workspace API token');
+  await nav.getByRole('button', { name: 'Bots' }).click();
+  await expect(page.getByRole('heading', { name: 'Paper bots' })).toBeVisible();
+  await expect(selected).toBeHidden();
+  await token.fill('temporary-test-value');
+  await nav.getByRole('button', { name: 'Agent' }).click();
+  await expect(page.getByRole('heading', { name: 'Agent access', exact: true })).toBeVisible();
+  await expect(token).toHaveValue('');
+  await nav.getByRole('button', { name: 'Bots' }).click();
+  await expect(page.getByRole('heading', { name: 'Paper bots' })).toBeVisible();
+  await expect(token).toHaveValue('');
+  await nav.getByRole('button', { name: 'Studio' }).click();
+  await expect(selected).toBeVisible();
+  await expect(selected).toHaveText(trade, { useInnerText: true });
+});
+
 test('a high-turnover run can jump to its first and last fill without rendering thousands of rows', async ({
   page,
 }) => {

@@ -1,0 +1,138 @@
+import { test, expect } from 'playwright/test';
+
+const origin = new URL(process.env.SITE_URL || 'https://tailsmith.vercel.app');
+const absolute = (path) => new URL(path, origin).href;
+const preview = Boolean(process.env.VERCEL_ENV && process.env.VERCEL_ENV !== 'production');
+
+// Crawlers should get complete HTML without hydrating React or calling the market API.
+test.use({ javaScriptEnabled: false, userAgent: 'Twitterbot/1.0' });
+
+async function png(request, path, width, height) {
+  const response = await request.get(path);
+  expect(response.status()).toBe(200);
+  expect(response.headers()['content-type']).toContain('image/png');
+  const bytes = await response.body();
+  expect(bytes.toString('hex', 0, 8)).toBe('89504e470d0a1a0a');
+  expect([bytes.readUInt32BE(16), bytes.readUInt32BE(20)]).toEqual([width, height]);
+}
+
+for (const [path, image] of [
+  ['/', '/studio-preview.png'],
+  ['/guide', '/guide-preview.png'],
+]) {
+  test(path + ' has canonical metadata and a ready-to-share preview', async ({ page, request }) => {
+    const response = await page.goto(path + '?utm_source=test');
+    expect(response.status()).toBe(200);
+    const title = await page.title();
+    const meta = (key) => page.locator(`head meta:is([name="${key}"], [property="${key}"])`);
+    const description = await meta('description').getAttribute('content');
+    expect(title).toContain('Bonsai');
+    expect(title).toContain('Solana');
+    expect(description).toContain(path === '/' ? 'CoinGecko' : 'SOL/USDC');
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    await expect(page.locator('h1')).toHaveCount(1);
+    await expect(page.locator('h1')).toBeVisible();
+    await expect(meta('robots')).toHaveAttribute('content', preview ? /noindex/ : /^index, follow/);
+    for (const [name, value] of [
+      ['google-site-verification', process.env.GOOGLE_SITE_VERIFICATION],
+      ['msvalidate.01', process.env.BING_SITE_VERIFICATION],
+    ]) {
+      if (path === '/' && !preview && value?.trim()) {
+        await expect(meta(name)).toHaveAttribute('content', value.trim());
+      } else {
+        await expect(meta(name)).toHaveCount(0);
+      }
+    }
+    const canonical = await page.locator('head link[rel="canonical"]').getAttribute('href');
+    expect(new URL(canonical).href).toBe(absolute(path));
+    await expect(meta('og:url')).toHaveAttribute('content', canonical);
+    await expect(meta('og:image:width')).toHaveAttribute('content', '1200');
+    await expect(meta('og:image:height')).toHaveAttribute('content', '630');
+    await expect(meta('twitter:card')).toHaveAttribute('content', 'summary_large_image');
+    for (const prefix of ['og', 'twitter']) {
+      await expect(meta(prefix + ':title')).toHaveAttribute('content', title);
+      await expect(meta(prefix + ':description')).toHaveAttribute('content', description);
+      await expect(meta(prefix + ':image')).toHaveAttribute('content', absolute(image));
+      await expect(meta(prefix + ':image:alt')).toHaveAttribute('content', /Bonsai/);
+    }
+    await png(request, image, 1200, 630);
+    const schema = JSON.parse(await page.locator('script[type="application/ld+json"]').textContent());
+    expect(schema['@context']).toBe('https://schema.org');
+    const types = schema['@graph'].map((item) => item['@type']);
+    expect(types).toEqual(['WebSite', 'WebApplication', path === '/' ? 'WebPage' : 'FAQPage']);
+    expect(schema['@graph'].at(-1)).toMatchObject({ url: absolute(path), name: title, description });
+    await expect(page.locator('link[rel="describedby"]')).toHaveAttribute('href', '/llms.txt');
+    if (path === '/') {
+      await expect(page.locator('a[href="/guide"]')).toBeVisible();
+      await expect(page.getByText(/Enable JavaScript/)).toBeVisible();
+      await expect(page.locator('.studio')).toBeHidden();
+    }
+  });
+}
+
+test('the guide, answer markup and Markdown agree without JavaScript', async ({ page, request }) => {
+  await page.goto('/guide');
+  const index = await request.get('/llms.txt');
+  const full = await request.get('/llms-full.txt');
+  expect(full.headers().link).toBe('<' + absolute('/guide') + '>; rel="canonical"');
+  for (const res of [index, full]) {
+    expect(res.status()).toBe(200);
+    expect(res.headers()['content-type']).toContain('text/markdown');
+    expect(res.headers()['x-robots-tag']).toBe('noindex');
+    expect(await res.text()).toMatch(/^# Bonsai/);
+  }
+  for (const path of ['/', '/guide', '/llms-full.txt']) {
+    expect(await index.text()).toContain('](' + absolute(path) + ')');
+  }
+  await expect(page.locator('link[type="text/markdown"][rel="alternate"]')).toHaveAttribute(
+    'href',
+    absolute('/llms-full.txt'),
+  );
+  const markdown = await full.text();
+  const schema = JSON.parse(await page.locator('script[type="application/ld+json"]').textContent());
+  const questions = schema['@graph'].find((item) => item['@type'] === 'FAQPage').mainEntity;
+  expect(questions.length).toBeGreaterThan(0);
+  for (const { url, name, acceptedAnswer } of questions) {
+    const section = page.locator(new URL(url).hash);
+    await expect(section.locator('h2')).toHaveText(name);
+    const answer = await section.locator('p, li').allTextContents();
+    expect(answer.join(' ')).toBe(acceptedAnswer.text);
+    expect(markdown).toContain('## ' + name + '\n\n');
+    for (const line of answer) expect(markdown).toContain(line);
+  }
+  for (const width of [320, 390, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 812 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+  }
+  await page.getByRole('link', { name: 'Fees and fills' }).click();
+  await expect(page.locator('#fills h2')).toBeInViewport();
+});
+
+test('robots and the sitemap reference only the public site', async ({ request }) => {
+  const robots = await request.get('/robots.txt');
+  expect(robots.headers()['content-type']).toContain('text/plain');
+  const rules = await robots.text();
+  expect(rules).toMatch(/User-agent: \*\s+Allow: \/\s/i);
+  if (preview) expect(rules).not.toContain('Sitemap:');
+  else expect(rules).toContain('Sitemap: ' + absolute('/sitemap.xml'));
+  const xml = await request.get('/sitemap.xml');
+  expect(xml.headers()['content-type']).toContain('application/xml');
+  const locations = [...(await xml.text()).matchAll(/<loc>(.*?)<\/loc>/g)].map((match) => match[1]);
+  expect(locations).toEqual([absolute('/'), absolute('/guide')]);
+});
+
+test('browser and install icons resolve at their advertised sizes', async ({ page, request }) => {
+  await page.goto('/');
+  await expect(page.locator('link[rel="manifest"]')).toHaveAttribute('href', '/manifest.webmanifest');
+  const manifest = await request.get('/manifest.webmanifest');
+  expect(manifest.headers()['content-type']).toContain('application/manifest+json');
+  const data = await manifest.json();
+  expect(data).toMatchObject({ start_url: '/', short_name: 'Bonsai' });
+  expect(data.icons.map((icon) => icon.sizes)).toEqual(expect.arrayContaining(['192x192', '512x512']));
+  for (const icon of data.icons) {
+    await png(request, icon.src, ...icon.sizes.split('x').map(Number));
+  }
+  await png(request, await page.locator('link[rel="apple-touch-icon"]').getAttribute('href'), 180, 180);
+  const icon = await request.get('/favicon.ico');
+  expect((await icon.body()).toString('hex', 0, 6)).toBe('000001000300');
+});

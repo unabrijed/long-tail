@@ -12,8 +12,10 @@
     "api": "yarn workspace @tailsmith/api dev",
     "worker": "yarn workspace @tailsmith/api worker",
     "build": "yarn workspace @tailsmith/web build",
+    "assets": "node scripts/build-site-assets.mjs",
     "test": "node --test packages/core/src/*.test.js apps/api/src/*.test.js",
-    "test:charts": "playwright test",
+    "test:charts": "playwright test chart.spec.js",
+    "test:web": "playwright test",
     "migrate": "yarn workspace @tailsmith/api migrate",
     "mcp": "node packages/mcp/src/index.js",
     "start": "node scripts/start.mjs"
