@@ -113,6 +113,7 @@ test('robots and the sitemap reference only the public site', async ({ request }
   expect(robots.headers()['content-type']).toContain('text/plain');
   const rules = await robots.text();
   expect(rules).toMatch(/User-agent: \*\s+Allow: \/\s/i);
+  expect(rules).toContain('Disallow: /api/');
   if (preview) expect(rules).not.toContain('Sitemap:');
   else expect(rules).toContain('Sitemap: ' + absolute('/sitemap.xml'));
   const xml = await request.get('/sitemap.xml');
