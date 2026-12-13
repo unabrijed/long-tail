@@ -13,6 +13,8 @@ import {
 } from 'lightweight-charts';
 
 const quiet = { lastValueVisible: false, priceLineVisible: false, crosshairMarkerVisible: false };
+const maxBarSpacing = 64;
+const endGap = 40;
 const date = new Intl.DateTimeFormat('en-GB', {
   month: 'short',
   day: 'numeric',
@@ -73,7 +75,7 @@ export function createPlot(host, { inspect, select, layout }) {
       rightOffset: 5,
       barSpacing: 8,
       minBarSpacing: 0.01,
-      maxBarSpacing: 64,
+      maxBarSpacing,
       enableConflation: true,
       fixLeftEdge: true,
       lockVisibleTimeRangeOnResize: true,
@@ -229,14 +231,17 @@ export function createPlot(host, { inspect, select, layout }) {
   }
   function latest() {
     reset();
-    // Short histories should fill the plot, with the same breathing room on the right.
+    // Center very short histories once each candle reaches its maximum width.
     const width = scale.width() || host.clientWidth - 72;
-    const barSpacing = Math.min(64, Math.max(8, (width - 40) / previous.bars.length));
-    const rightOffset = 40 / barSpacing;
-    scale.applyOptions({ barSpacing, rightOffset });
+    const barSpacing = Math.min(maxBarSpacing, Math.max(8, (width - endGap) / previous.bars.length));
+    const spare = width - barSpacing * previous.bars.length;
+    const centered = spare > 2 * endGap;
+    const rightOffset = (centered ? spare / 2 : endGap) / barSpacing;
+    scale.applyOptions({ barSpacing, rightOffset, fixLeftEdge: !centered });
     scale.scrollToPosition(rightOffset, false);
   }
   function fit() {
+    if (previous.bars.length * maxBarSpacing + 2 * endGap < scale.width()) return latest();
     reset();
     scale.fitContent();
   }

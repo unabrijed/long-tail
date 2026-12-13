@@ -232,7 +232,7 @@ export function HistoryControls({ bars, history, partial, select, busy }) {
         <small title={new Date(first * 1000).toISOString() + ' – ' + new Date(last * 1000).toISOString()}>
           {partial && <strong>Partial history · </strong>}
           <span>{[...new Set(dates)].join(' – ')} · </span>
-          {bars.length.toLocaleString('en-US')} bars
+          {bars.length.toLocaleString('en-US')} {bars.length === 1 ? 'bar' : 'bars'}
         </small>
       )}
       {picker && <CustomRange history={history} select={select} close={() => setPicker(false)} />}

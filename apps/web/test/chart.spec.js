@@ -342,3 +342,23 @@ test('small token prices and short histories stay inspectable even without a bac
   await expect(page.locator('.model')).toContainText('999 × 5m');
   await expect(page.locator('.paneCaption.rsi')).toBeVisible();
 });
+
+test('one completed candle and empty responses keep the chart usable', async ({ page }) => {
+  await ready(page);
+  await page.route('**/v1/candles?**', (route) =>
+    route.fulfill({ json: { history: '7d', partial: true, candles: series('recent').slice(-1) } }),
+  );
+  await button(page, '7D').click();
+  await expect(page.locator('.chartRange')).toHaveText(/1 bar$/);
+  await expect(page.locator('.results')).toContainText('Only 1 complete 5m candle.');
+  await expect(button(page, 'Run backtest')).toBeDisabled();
+  await button(page, 'Fit history').click();
+  await button(page, 'Go to latest').click();
+  await page.route('**/v1/candles?**', (route) =>
+    route.fulfill({ json: { history: '30d', partial: true, candles: [] } }),
+  );
+  await button(page, '30D').click();
+  await expect(page.locator('.chartError')).toContainText('No completed candles');
+  await expect(button(page, '7D')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.plotHost canvas').first()).toBeVisible();
+});

@@ -312,7 +312,8 @@ export function Results({ result, inspect, count, interval, label, connect, pend
                 count +
                 ' complete ' +
                 interval +
-                ' candles. Choose a shorter interval or a market with at least 16 candles.'
+                (count === 1 ? ' candle.' : ' candles.') +
+                ' Choose a shorter interval or a market with at least 16 candles.'
               : 'Run a backtest to see simulated performance.'}
         </div>
       ) : tab === 'Performance' ? (
