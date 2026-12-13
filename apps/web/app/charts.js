@@ -23,6 +23,7 @@ import { HistoryControls, IndicatorMenu } from './chart-controls';
 import { minimumBars, strategyIndicators } from './chart-data';
 import { Plot } from './plot';
 import { historyLabel } from './history';
+import './chart.css';
 
 const stamp = (t) => new Date(t * 1000).toISOString().slice(5, 16).replace('T', ' ');
 const color = (positive) => (positive ? 'var(--green)' : 'var(--red)');
@@ -74,7 +75,7 @@ export function MarketChart({
   );
   useEffect(() => {
     if (!expanded) return;
-    const siblings = document.querySelectorAll('header, .strategy, .resultBox, footer');
+    const siblings = document.querySelectorAll('header, .studioIntro, .strategy, .resultBox, footer');
     siblings.forEach((node) => {
       node.inert = true;
     });

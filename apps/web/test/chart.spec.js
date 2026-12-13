@@ -81,6 +81,38 @@ test('linked inspection, zoom, fills, fullscreen and refresh preserve the run', 
   await expect(page.locator('.tradeCard.pinned')).toHaveCount(0);
 });
 
+test('visiting Decisions keeps the chart view and indicator settings', async ({ page }) => {
+  await ready(page);
+  const host = page.locator('.plotHost');
+  const time = page.locator('.inspectTime');
+  const rsi = page.locator('.paneCaption.rsi');
+  const split = await rsi.boundingBox();
+  await page.mouse.move(split.x + 250, split.y - 1);
+  await page.mouse.down();
+  await page.mouse.move(split.x + 250, split.y - 31, { steps: 6 });
+  await page.mouse.up();
+  await expect.poll(async () => (await rsi.boundingBox()).y).toBeLessThan(split.y - 15);
+  const resized = (await rsi.boundingBox()).y;
+  await button(page, 'Line chart').click();
+  await button(page, 'Indicators').click();
+  await button(page, 'EMA 9').click();
+  await page.keyboard.press('Escape');
+  await button(page, 'Fit history').click();
+  await host.hover({ position: { x: 140, y: 85 } });
+  await expect(time).toContainText('2025-11-09');
+  const inspected = await time.textContent();
+  await page.locator('.tabs').getByRole('button', { name: 'Decisions' }).click();
+  await expect(page.locator('.inspector')).toBeVisible();
+  await expect(host).toBeHidden();
+  await page.locator('.inspector').getByRole('button', { name: 'Studio' }).click();
+  await expect(button(page, 'Line chart')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.priceLegend .emaFast')).toBeVisible();
+  await expect(page.locator('.equityValue')).toBeVisible();
+  await expect.poll(async () => Math.abs((await rsi.boundingBox()).y - resized)).toBeLessThan(3);
+  await host.hover({ position: { x: 140, y: 85 } });
+  await expect(time).toHaveText(inspected);
+});
+
 test('full monthly history, indicator controls and stale overlays', async ({ page }) => {
   await ready(page);
   await button(page, '30D').click();
@@ -208,11 +240,13 @@ test('mouse drag and wheel zoom pan through loaded candles without fetching', as
   await page.mouse.wheel(0, -240);
   // Wheel delivery is asynchronous. Inspect the same coordinate after the
   // browser has applied the change to the visible range.
-  await expect.poll(async () => {
-    await page.mouse.move(x + 10, y);
-    await page.mouse.move(x, y);
-    return time.textContent();
-  }).not.toBe(dragged);
+  await expect
+    .poll(async () => {
+      await page.mouse.move(x + 10, y);
+      await page.mouse.move(x, y);
+      return time.textContent();
+    })
+    .not.toBe(dragged);
   await page.mouse.dblclick(x, y);
   await page.mouse.move(x + 10, y);
   await page.mouse.move(x, y);
@@ -228,7 +262,8 @@ test.describe('touch gestures', () => {
     reducedMotion: 'reduce',
   });
   test('press and drag inspects individual bars, pinch zooms and vertical swipes scroll the page', async ({
-    page, browserName,
+    page,
+    browserName,
   }) => {
     test.skip(browserName !== 'chromium', 'Multi-touch injection uses the Chrome DevTools Protocol.');
     await ready(page);

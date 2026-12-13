@@ -238,72 +238,72 @@ export default function Page() {
     <>
       <Navigation tab={tab} choose={choose} navigate={navigate} />
       <main>
-        {tab === 'Studio' ? (
-          <>
-            {loadError && !search && !market && (
-              <div role="alert">
-                {loadError} <button onClick={() => failed.current()}>Retry</button>
+        {/* Keep the plot mounted so a trip to Decisions preserves the viewport and selected fill. */}
+        <div hidden={tab !== 'Studio'}>
+          {loadError && !search && !market && (
+            <div role="alert">
+              {loadError} <button onClick={() => failed.current()}>Retry</button>
+            </div>
+          )}
+          <div className="studio">
+            {market || (loading && !search) ? (
+              <MarketChart
+                market={market || defaultMarket}
+                chartRef={chart}
+                bars={bars}
+                result={result}
+                strategy={strategy}
+                history={history}
+                selectHistory={(selection) => load(market, false, selection)}
+                progress={!search && progress}
+                cancel={cancel}
+                loadError={!search && loadError}
+                retry={() => failed.current()}
+                interval={interval}
+                change={(value) => {
+                  setIntervalSize(value);
+                  newRun(0);
+                }}
+                choose={choose}
+                busy={!!loading && !search}
+                reload={() => load(market)}
+              />
+            ) : (
+              <div className="panel chart empty">
+                <ChartCandlestick />
+                <h2>Select a market</h2>
+                <button className="outline" onClick={choose}>
+                  <Search />
+                  Search ticker
+                </button>
               </div>
             )}
-            <div className="studio">
-              {market || (loading && !search) ? (
-                <MarketChart
-                  market={market || defaultMarket}
-                  chartRef={chart}
-                  bars={bars}
-                  result={result}
-                  strategy={strategy}
-                  history={history}
-                  selectHistory={(selection) => load(market, false, selection)}
-                  progress={!search && progress}
-                  cancel={cancel}
-                  loadError={!search && loadError}
-                  retry={() => failed.current()}
-                  interval={interval}
-                  change={(value) => {
-                    setIntervalSize(value);
-                    newRun(0);
-                  }}
-                  choose={choose}
-                  busy={!!loading && !search}
-                  reload={() => load(market)}
-                />
-              ) : (
-                <div className="panel chart empty">
-                  <ChartCandlestick />
-                  <h2>Select a market</h2>
-                  <button className="outline" onClick={choose}>
-                    <Search />
-                    Search ticker
-                  </button>
-                </div>
-              )}
-              <Strategy
-                source={source}
-                update={update}
-                run={run}
-                running={running}
+            <Strategy
+              source={source}
+              update={update}
+              run={run}
+              running={running}
+              interval={interval}
+              completed={result && runId}
+              disabled={!market || bars.length < 16 || !!loading || !!running}
+              error={error}
+            />
+            <div className="resultBox" ref={results} aria-live="polite">
+              <Results
+                key={JSON.stringify([runId, market?.address, interval, history])}
+                result={result}
+                pending={!!pending || (!market && !!loading && !search)}
+                jump={(fill) => chart.current?.showFill(fill)}
+                count={bars.length}
                 interval={interval}
-                completed={result && runId}
-                disabled={!market || bars.length < 16 || !!loading || !!running}
-                error={error}
+                label={label}
+                connect={() => navigate('Agent')}
+                inspect={() => navigate('Decisions')}
               />
-              <div className="resultBox" ref={results} aria-live="polite">
-                <Results
-                  key={JSON.stringify([runId, market?.address, interval, history])}
-                  result={result}
-                  pending={!!pending || (!market && !!loading && !search)}
-                  jump={(fill) => chart.current?.showFill(fill)}
-                  count={bars.length}
-                  interval={interval}
-                  label={label}
-                  connect={() => navigate('Agent')}
-                  inspect={() => navigate('Decisions')}
-                />
-              </div>
             </div>
-          </>
-        ) : (
+          </div>
+        </div>
+        {tab !== 'Studio' && (
           <div className="content">
             {tab === 'Discover' && <PoolPicker {...picker} />}
             {tab === 'Decisions' && (

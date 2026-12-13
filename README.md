@@ -22,7 +22,9 @@ Use Builder to edit the order size, exposure limit and entry or exit rules. Use 
 
 Drag to pan, scroll or pinch to zoom, and hover or long-press to inspect the same candle across price, RSI and equity. Drag pane dividers to resize. **Fit** shows the entire run. **Latest** and double-click restore the recent view. With the plot focused, use the left and right arrows, +/−, Home and End. Zooming only changes the view.
 
-**Indicators** controls volume, EMA 9/21, RSI 14, simulated fills and equity. Arrows mark executed fills. Select a row in **Fills** to jump to the candle and see its price, quantity, fee and realized P&L. Strategy edits clear previous simulation results until you run again.
+**Indicators** controls volume, EMA 9/21, RSI 14, simulated fills and equity. Studio keeps the chart view, indicators and pane sizes when you visit another tab and come back. Strategy edits clear previous simulation results until you run again.
+
+Arrows mark simulated fills. Select a marker or a row in **Fills** to inspect the candle, price, quantity, fee and realized P&L.
 
 In Bots, enter your workspace token (held only in component memory), create a stopped bot, and start it. Refresh to inspect balances and decisions. Pause and stop cancel pending intents and preserve positions without liquidating them.
 
@@ -54,6 +56,8 @@ Bot state and decision insertion commit atomically under a PostgreSQL row lock. 
 `yarn test` runs engine, market data and authentication tests. Set `TEST_DATABASE_URL` to a dedicated test database to also run real PostgreSQL/API/MCP integration coverage. Never use a production database for integration tests. The test creates and deletes its own records and launches an API on localhost:14567. `yarn build` validates the frontend.
 
 Run `yarn playwright install chromium` once, then `yarn test:charts` to test Studio with deterministic candle fixtures and no CoinGecko key. The suite launches a web server on port 3145 unless `CHART_TEST_URL` points to an existing Studio server with an API URL configured.
+
+To check the chart in WebKit, run `yarn playwright install webkit` and `yarn test:charts --browser=webkit`. The multi-touch gesture test runs in Chromium because it uses the Chrome DevTools Protocol.
 
 ## Hosting
 
