@@ -6,7 +6,10 @@ import {
   Maximize2,
   Minimize2,
   MoveHorizontal,
+  ChevronsLeft,
   ChevronsRight,
+  ChevronLeft,
+  ChevronRight,
   ArrowUpDown,
   X,
   ChevronDown,
@@ -270,6 +273,99 @@ export function MarketChart({
   );
 }
 
+const fillsPerPage = 50;
+
+function FillHistory({ fills, jump }) {
+  const [page, setPage] = useState(0);
+  if (!fills.length)
+    return (
+      <div className="fills">
+        <p>No simulated fills for this run.</p>
+      </div>
+    );
+
+  // A month can have thousands of fills. Render just the page being inspected,
+  // with the latest execution first, without reversing the entire result.
+  const last = Math.ceil(fills.length / fillsPerPage) - 1;
+  const current = Math.min(page, last);
+  const offset = current * fillsPerPage;
+  const end = fills.length - offset;
+  const rows = fills.slice(Math.max(0, end - fillsPerPage), end).reverse();
+  return (
+    <>
+      <div className="fills" key={current}>
+        <table aria-label="Simulated fills">
+          <thead>
+            <tr>
+              <th>Time (UTC)</th>
+              <th>Side</th>
+              <th>Price</th>
+              <th>Quantity</th>
+              <th>Fee</th>
+              <th>Realized P&amp;L</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((f) => (
+              <tr key={f.time} onClick={() => jump(f)}>
+                <td>
+                  <button aria-label={'Show ' + f.side + ' at ' + stamp(f.time) + ' UTC on chart'}>
+                    {stamp(f.time)} <ArrowRight />
+                  </button>
+                </td>
+                <td className={f.side === 'buy' ? 'up' : 'down'}>{f.side}</td>
+                <td>{price(f.price)}</td>
+                <td>{price(f.quantity)}</td>
+                <td>{usd(f.fee)}</td>
+                <td>{f.pnl == null ? '—' : usd(f.pnl)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {last > 0 && (
+        <div className="fillPages" role="group" aria-label="Fill history">
+          <span>
+            {offset + 1}–{offset + rows.length} of {fills.length.toLocaleString('en-US')}
+          </span>
+          <button
+            aria-label="Newest fills"
+            title="Newest fills"
+            disabled={!current}
+            onClick={() => setPage(0)}
+          >
+            <ChevronsLeft />
+          </button>
+          <button
+            aria-label="Newer fills"
+            title="Newer fills"
+            disabled={!current}
+            onClick={() => setPage(current - 1)}
+          >
+            <ChevronLeft />
+          </button>
+          <button
+            aria-label="Older fills"
+            title="Older fills"
+            disabled={current === last}
+            onClick={() => setPage(current + 1)}
+          >
+            <ChevronRight />
+          </button>
+          <button
+            aria-label="Oldest fills"
+            title="Oldest fills"
+            disabled={current === last}
+            onClick={() => setPage(last)}
+          >
+            <ChevronsRight />
+          </button>
+        </div>
+      )}
+    </>
+  );
+}
+
 export function Results({ result, inspect, count, interval, label, connect, pending, jump }) {
   const [tab, set] = useState('Performance');
   const summary = result?.summary;
@@ -338,40 +434,7 @@ export function Results({ result, inspect, count, interval, label, connect, pend
           </div>
         </>
       ) : (
-        <div className="fills">
-          {result.fills.length ? (
-            <table>
-              <thead>
-                <tr>
-                  <th>Time (UTC)</th>
-                  <th>Side</th>
-                  <th>Price</th>
-                  <th>Quantity</th>
-                  <th>Fee</th>
-                  <th>Realized P&amp;L</th>
-                </tr>
-              </thead>
-              <tbody>
-                {result.fills.toReversed().map((f) => (
-                  <tr key={f.time} onClick={() => jump(f)}>
-                    <td>
-                      <button aria-label={'Show ' + f.side + ' at ' + stamp(f.time) + ' UTC on chart'}>
-                        {stamp(f.time)} <ArrowRight />
-                      </button>
-                    </td>
-                    <td className={f.side === 'buy' ? 'up' : 'down'}>{f.side}</td>
-                    <td>{price(f.price)}</td>
-                    <td>{price(f.quantity)}</td>
-                    <td>{usd(f.fee)}</td>
-                    <td>{f.pnl == null ? '—' : usd(f.pnl)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          ) : (
-            <p>No simulated fills for this run.</p>
-          )}
-        </div>
+        <FillHistory fills={result.fills} jump={jump} />
       )}
       {result && (
         <div className="model">

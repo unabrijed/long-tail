@@ -24,7 +24,7 @@ Drag to pan, scroll or pinch to zoom, and hover or long-press to inspect the sam
 
 **Indicators** controls volume, EMA 9/21, RSI 14, simulated fills and equity. Studio keeps the chart view, indicators and pane sizes when you visit another tab and come back. Strategy edits clear previous simulation results until you run again.
 
-Arrows mark simulated fills. Select a marker or a row in **Fills** to inspect the candle, price, quantity, fee and realized P&L.
+Arrows mark simulated fills. Select a marker or a row in **Fills** to inspect the candle, price, quantity, fee and realized P&L. Fills appear newest first, with up to 50 per page. The double arrows jump to the newest or oldest page.
 
 In Bots, enter your workspace token (held only in component memory), create a stopped bot, and start it. Refresh to inspect balances and decisions. Pause and stop cancel pending intents and preserve positions without liquidating them.
 

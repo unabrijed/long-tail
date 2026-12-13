@@ -113,6 +113,40 @@ test('visiting Decisions keeps the chart view and indicator settings', async ({ 
   await expect(time).toHaveText(inspected);
 });
 
+test('a high-turnover run can jump to its first and last fill without rendering thousands of rows', async ({
+  page,
+}) => {
+  await ready(page);
+  await button(page, '30D').click();
+  await expect(page.locator('.model')).toContainText('8640 × 5m');
+  await button(page, 'JSON').click();
+  await page.getByLabel('Strategy JSON').fill(
+    JSON.stringify({
+      ...template,
+      orderUsd: 1,
+      entry: { field: 'openPositions', op: 'eq', value: 0 },
+      exit: { field: 'openPositions', op: 'eq', value: 1 },
+    }),
+  );
+  await button(page, 'Run backtest').click();
+  await page
+    .locator('.tabs')
+    .getByRole('button', { name: /^Fills 8639/ })
+    .click();
+  const rows = page.locator('.fills tbody tr');
+  await expect(rows).toHaveCount(50);
+  await expect(page.locator('.fillPages')).toContainText('1–50 of 8,639');
+  await button(page, 'Older fills').click();
+  await expect(page.locator('.fillPages')).toContainText('51–100 of 8,639');
+  await button(page, 'Oldest fills').click();
+  await expect(rows).toHaveCount(39);
+  await rows.last().getByRole('button').click();
+  await expect(page.locator('.tradeCard.pinned')).toContainText('2025-10-13 00:05 UTC');
+  await button(page, 'Newest fills').click();
+  await rows.first().getByRole('button').click();
+  await expect(page.locator('.tradeCard.pinned')).toContainText('2025-11-11 23:55 UTC');
+});
+
 test('full monthly history, indicator controls and stale overlays', async ({ page }) => {
   await ready(page);
   await button(page, '30D').click();

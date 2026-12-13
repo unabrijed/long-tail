@@ -134,6 +134,13 @@ body:has(.expandedChart) {overflow:hidden}
 .fills td button {font-weight:450;padding:2px 0;gap:6px;color:var(--text)}
 .fills td button .lucide {width:14px;height:14px;color:var(--muted)}
 .fills td:nth-child(2) {text-transform:capitalize}
+.fillPages {
+  display:flex;align-items:center;gap:2px;padding:3px 10px 3px 16px;
+  border-top:1px solid var(--edge);color:var(--muted);font-size:12px;
+}
+.fillPages span {margin-right:auto}
+.fillPages button {padding:8px}
+.fillPages .lucide {height:16px;width:16px}
 @media (hover:hover) and (pointer:fine) {
   .indicatorOptions button:hover:enabled,.periods button:hover:enabled,.fills tr:hover td {background:var(--surface)}
   .fills tr:hover button,.fills tr:hover button .lucide {color:var(--accent)}
