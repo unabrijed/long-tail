@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "name": "Momentum window",
+  "orderUsd": 100,
+  "maxExposureUsd": 100,
+  "entry": {
+    "all": [
+      { "field": "rsi", "op": "gte", "value": 55 },
+      { "field": "rsi", "op": "lt", "value": 70 },
+      { "field": "openPositions", "op": "eq", "value": 0 },
+      { "field": "barsSinceClose", "op": "gte", "value": 4 }
+    ]
+  },
+  "exit": {
+    "any": [
+      { "field": "rsi", "op": "lt", "value": 45 },
+      { "field": "rsi", "op": "gte", "value": 75 },
+      { "field": "unrealizedPnl", "op": "lte", "value": -3 }
+    ]
+  }
+}

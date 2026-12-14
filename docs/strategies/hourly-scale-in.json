@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "name": "Hourly scale-in",
+  "orderUsd": 50,
+  "maxExposureUsd": 150,
+  "entry": {
+    "all": [
+      { "field": "rsi", "op": "lte", "value": 40 },
+      { "field": "barsSinceClose", "op": "gte", "value": 4 }
+    ]
+  },
+  "exit": {
+    "any": [
+      { "field": "rsi", "op": "gte", "value": 58 },
+      { "field": "unrealizedPnl", "op": "lte", "value": -4 }
+    ]
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "name": "RSI rebound",
+  "orderUsd": 100,
+  "maxExposureUsd": 100,
+  "entry": {
+    "all": [
+      { "field": "rsi", "op": "lt", "value": 30 },
+      { "field": "openPositions", "op": "eq", "value": 0 },
+      { "field": "barsSinceClose", "op": "gte", "value": 3 }
+    ]
+  },
+  "exit": {
+    "any": [
+      { "field": "rsi", "op": "gt", "value": 65 },
+      { "field": "unrealizedPnl", "op": "lte", "value": -5 }
+    ]
+  }
+}
