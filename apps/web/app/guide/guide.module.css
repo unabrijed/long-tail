@@ -6,7 +6,7 @@
 
 .open {
   background: var(--accent);
-  color: var(--ink);
+  color: var(--on-accent);
   font-size: 14px;
   font-weight: 600;
   padding: 10px 15px;
@@ -14,7 +14,7 @@
 }
 
 .open:active {
-  background: #85c79c;
+  background: var(--accent-hover);
 }
 .guide {
   max-width: 1112px;
@@ -44,13 +44,13 @@
     500 clamp(36px, 5vw, 56px)/1.08 Georgia,
     serif;
   letter-spacing: -0.045em;
-  color: #f4f2e7;
+  color: var(--text);
   text-wrap: balance;
 }
 
 .guide p,
 .guide li {
-  color: #bec9c0;
+  color: var(--secondary);
   font-size: 16px;
   line-height: 1.75;
   text-wrap: pretty;
@@ -149,7 +149,7 @@
     color: var(--accent);
   }
   .open:hover {
-    background: #b5edc6;
+    background: var(--accent-hover);
   }
 }
 
