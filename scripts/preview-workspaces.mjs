@@ -153,6 +153,7 @@ try {
   );
   env.DATABASE_URL = 'postgresql://bonsai:' + password + '@' + host + ':' + port + '/postgres';
   env.COINGECKO_API_KEY = apiKey;
+  env.PRIVY_EMAIL_APP_ID = process.env.PRIVY_EMAIL_APP_ID || values.PRIVY_EMAIL_APP_ID || '';
   env.PRIVY_APP_ID = process.env.PRIVY_APP_ID || values.PRIVY_APP_ID || '';
   for (let attempt = 0; ; attempt++) {
     signal.throwIfAborted();
