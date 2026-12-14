@@ -21,6 +21,7 @@ async function png(request, path, width, height) {
 for (const [path, image] of [
   ['/', '/studio-preview.png'],
   ['/guide', '/guide-preview.png'],
+  ['/agents', '/studio-preview.png'],
 ]) {
   test(path + ' has canonical metadata and a ready-to-share preview', async ({ page, request }) => {
     const response = await page.goto(path + '?utm_source=test');

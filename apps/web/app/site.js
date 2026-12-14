@@ -37,6 +37,17 @@ export const guide = {
   alt: 'The Bonsai guide to backtesting a Solana strategy, above a mountain landscape.',
 };
 
+export const agents = {
+  path: '/agents',
+  markdown: '/agents.md',
+  heading: 'Solana backtesting with MCP',
+  title: 'Solana Backtesting with MCP for Claude Code & Codex | Bonsai',
+  description:
+    'Connect Claude Code or Codex to the read-only Bonsai MCP demo. Compare 5m and 15m SOL/USDC backtests and verify both runs used the same CoinGecko candles.',
+  image: studio.image,
+  alt: studio.alt,
+};
+
 export function pageMetadata({ path, title, description, image, alt, markdown }) {
   const url = absolute(path);
   const images = [{ url: absolute(image), width: 1200, height: 630, type: 'image/png', alt }];
