@@ -80,9 +80,9 @@ async function save(owner, { market, strategy, timeframe, history }, { report, c
   });
 }
 
-async function saveFromStudio(req) {
-  const { strategy: input, pool } = resolveTarget(req.body);
-  const { timeframe, history, inputSha256 } = req.body;
+export async function saveFromStudio(owner, body) {
+  const { strategy: input, pool } = resolveTarget(body);
+  const { timeframe, history, inputSha256 } = body;
   if (typeof timeframe !== 'string' || !Object.hasOwn(periods, timeframe)) fail(400, 'Invalid timeframe.');
   if (typeof history !== 'string') fail(400, 'Select a history range.');
   historyWindow(history);
@@ -98,7 +98,7 @@ async function saveFromStudio(req) {
     report = { context, summary, assumptions, fillCount, totalFeesUsd };
   }
   const market = await marketFor(pool);
-  return save(req.identity.owner, { market, strategy, timeframe, history }, { report });
+  return save(owner, { market, strategy, timeframe, history }, { report });
 }
 
 // All traders use the same complete UTC week and execution assumptions for a pool.
@@ -131,9 +131,7 @@ async function benchmarkFor({ market, strategy, timeframe }) {
   };
 }
 
-async function publish(req) {
-  const id = resourceId(req);
-  const owner = req.identity.owner;
+export async function publishStrategy(owner, id) {
   const {
     rows: [saved],
   } = await db.query(`SELECT ${privateFields} FROM saved_strategies WHERE id=$1 AND account_id=$2`, [
@@ -260,8 +258,10 @@ export function registerLibrary(app) {
     );
     return { strategies: strategies.rows, runs: runs.rows };
   });
-  app.post('/v1/library', privateRoute, saveFromStudio);
-  app.post('/v1/library/:id/publish', privateRoute, publish);
+  app.post('/v1/library', privateRoute, (req) => saveFromStudio(req.identity.owner, req.body));
+  app.post('/v1/library/:id/publish', privateRoute, (req) =>
+    publishStrategy(req.identity.owner, resourceId(req)),
+  );
   app.delete('/v1/library/:id/publish', privateRoute, (req) => retireStrategy(req, 'unpublish'));
   app.delete('/v1/library/:id', privateRoute, (req) => retireStrategy(req, 'remove'));
   app.get('/v1/community', community);
