@@ -21,10 +21,10 @@ import {
   TOKEN_PROGRAM_ADDRESS,
   ASSOCIATED_TOKEN_PROGRAM_ADDRESS,
 } from '@solana-program/token';
+import { TOKEN_2022_PROGRAM_ADDRESS } from '@solana-program/token-2022';
 
 export const SOL = 'So11111111111111111111111111111111111111112';
 const USDC = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
-const TOKEN_2022 = 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb';
 const JUPITER = 'JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4';
 const SYSTEM = '11111111111111111111111111111111';
 const COMPUTE = 'ComputeBudget111111111111111111111111111111';
@@ -72,7 +72,7 @@ export async function verifyMint(owner, token, record) {
   const program = record?.owner;
   const info = record?.data?.parsed?.info;
   check(
-    [TOKEN_PROGRAM_ADDRESS, TOKEN_2022].includes(program) &&
+    [TOKEN_PROGRAM_ADDRESS, TOKEN_2022_PROGRAM_ADDRESS].includes(program) &&
       record.data.parsed?.type === 'mint' &&
       info?.isInitialized &&
       Number(info.decimals) === decimals &&

@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { TOKEN_2022_PROGRAM_ADDRESS } from '@solana-program/token-2022';
 import { displayAmount, parseAmount } from '../app/swap-transaction.js';
 import { verifyBuild, verifyMint } from '../app/swap-transaction.js';
 import { quoteSwap, swapStatus, verifySimulation } from '../app/jupiter.js';
@@ -25,6 +26,17 @@ test('token amount parsing preserves every atomic unit and rejects rounding and 
     '18446744073.709551616',
   ])
     assert.throws(() => parseAmount(text, 9));
+});
+
+test('mint ownership accepts both public Solana token programs and rejects unrelated accounts', async () => {
+  const f = await fixture();
+  const mint = f.answer('getMultipleAccounts', [[f.input.mint], { encoding: 'jsonParsed' }]).value[0];
+  assert.deepEqual(await verifyMint(f.owner, f.input, mint), f.input);
+  const extensions = { ...mint, owner: TOKEN_2022_PROGRAM_ADDRESS };
+  const verified = await verifyMint(f.owner, f.input, extensions);
+  assert.equal(verified.program, extensions.owner);
+  assert.notEqual(verified.ata, f.input.ata);
+  await assert.rejects(verifyMint(f.owner, f.input, { ...mint, owner: f.owner }), /do not match/);
 });
 
 test('a Jupiter plan cannot change the signer, mints, wrapped SOL transfer, minimum, program or fees', async () => {

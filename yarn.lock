@@ -985,6 +985,13 @@
   resolved "https://registry.npmjs.org/@solana-program/memo/-/memo-0.16.0.tgz#bb49d5f896a913995a38d185a947460ec53b4a19"
   integrity sha512-6lFy3qfJ/kWfvnc3rI5goHDLdQdWp1BSdK3Dyi00RnEqvkGGtxr2fHYqU70wwdU6EhMjViFwh5YNqHIFmKD/3w==
 
+"@solana-program/record@^0.6.0":
+  version "0.6.0"
+  resolved "https://registry.npmjs.org/@solana-program/record/-/record-0.6.0.tgz#2d6abe202a77a98382869c15a42ad96a7cab984e"
+  integrity sha512-8NeDjYA8OVWiL7sZqURsYFPXoT/i1c2A1Wt4k5MOMEItehX8fUOj7uCspU85lC+so+tsEmJ09qO0t8vN8kk/ZQ==
+  dependencies:
+    "@solana-program/system" "^0.16.0"
+
 "@solana-program/system@0.16.0", "@solana-program/system@^0.16.0":
   version "0.16.0"
   resolved "https://registry.npmjs.org/@solana-program/system/-/system-0.16.0.tgz#e98ca5c07fbf3500c94f681f2edd45d5910eba96"
@@ -994,6 +1001,15 @@
   version "0.14.1"
   resolved "https://registry.npmjs.org/@solana-program/system/-/system-0.14.1.tgz#9c035233cc55b4ca6e57bd8a1d0dd66043af4135"
   integrity sha512-K6ZiIrAKoJAfcwfUdsoFvfSAxeRJaRrV7BPFTJvUVRS4m3zszN+nLcdaNMMe2F1/zTriZqC+xh+Kgw6ziGUqpQ==
+
+"@solana-program/token-2022@0.20.2":
+  version "0.20.2"
+  resolved "https://registry.npmjs.org/@solana-program/token-2022/-/token-2022-0.20.2.tgz#0a840b0ed243bd1de5cf3385d22cf4c7bb8d83ff"
+  integrity sha512-IjKcf7VB0b9F8Zpc6vyJpgL84X67bDr83ruJFEOtoDq+CdZk7enaMdF9jx8bX98mo6WiGyQaIQ4CymL+gmWKtg==
+  dependencies:
+    "@solana-program/record" "^0.6.0"
+    "@solana-program/system" "^0.16.0"
+    "@solana-program/zk-elgamal-proof" "^0.5.0"
 
 "@solana-program/token@0.18.0":
   version "0.18.0"
@@ -1008,6 +1024,13 @@
   integrity sha512-X9dsvbh+VDq4SuCfvxn95P1DCvtBYHJOBiVmgBJMfW8l/lp8uSwEhy9IurpcdltnGi5kNIkCm4sk4YOXKAMiCw==
   dependencies:
     "@solana-program/system" "^0.14.0"
+
+"@solana-program/zk-elgamal-proof@^0.5.0":
+  version "0.5.0"
+  resolved "https://registry.npmjs.org/@solana-program/zk-elgamal-proof/-/zk-elgamal-proof-0.5.0.tgz#344f952889575e123815bd0b5004583c2838f6d6"
+  integrity sha512-2shlu/0a/WFjERyFyhZevXG7WXRUz0kmy5DPEse3TOjH0s4fTU+Uk9kE5ijPhF85Fh662m4xT1ZZm+KBGq5y1g==
+  dependencies:
+    "@solana-program/system" "^0.16.0"
 
 "@solana/accounts@8.6.0":
   version "8.6.0"
