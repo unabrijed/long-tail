@@ -2,7 +2,7 @@ import { ArrowRight, ArrowUp, FileText } from 'lucide-react';
 import { StructuredData } from '../structured-data';
 import styles from './guide.module.css';
 
-export function Reference({ page, introduction, questions }) {
+export function Reference({ page, introduction, questions, related }) {
   return (
     <>
       <StructuredData page={page} questions={questions} />
@@ -66,6 +66,7 @@ export function Reference({ page, introduction, questions }) {
               <a href="/#agent">
                 Try the agent <ArrowRight />
               </a>
+              <a href={related.path}>{related.heading}</a>
               <a href={page.markdown}>
                 <FileText /> Markdown guide
               </a>

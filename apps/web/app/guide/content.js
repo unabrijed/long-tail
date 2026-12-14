@@ -12,6 +12,7 @@ export const questions = [
       'Ask the agent to compare RSI recovery over December 1–7, 2026 UTC on the Orca SOL/USDC pool. Both runs use the same CoinGecko five-minute candles. The 15-minute run combines each group of three.',
       'Select Run comparison to call the same tools in your browser. Check the drawdown, net P&L and source hash. Select 5m or 15m to inspect that run in Studio. The browser shows the calculations and your AI client supplies the interpretation.',
     ],
+    link: { label: 'Connect Claude Code or Codex to the demo', href: '/agents' },
   },
   {
     id: 'funds',
