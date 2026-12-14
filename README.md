@@ -188,13 +188,24 @@ For account and wallet browser tests, set `TEST_DATABASE_URL` to a **local test 
 
 ## Search, sharing and AI readers
 
-Studio (`/`) and the backtesting guide (`/guide`) are the two public pages in `/sitemap.xml`. Public trader and strategy links use fragments on Studio. Private tabs require a session and are excluded from the sitemap. Both pages render their titles, descriptions, canonical links, Open Graph and X cards, and Schema.org JSON-LD at build time. The guide also works without JavaScript.
+The web build publishes the following resources without a database or market data connection.
 
-Set `SITE_URL` to the public web origin in Vercel or `apps/web/.env.local` before building if it differs from `https://tradebonsai.vercel.app`. Use that same public origin for preview builds. Non-production Vercel builds send `noindex, nofollow` in the HTML and omit the sitemap from `/robots.txt`. Crawlers can read those directives. The API sends `X-Robots-Tag` on responses. The site excludes `/api/` from crawling, and the standalone API exposes a separate `/robots.txt`.
+| Path | Purpose |
+| --- | --- |
+| `/` | Studio, with links to both guides and a summary for browsers without JavaScript |
+| `/guide` | Backtesting, simulated fills, paper copies, accounts and wallet approvals |
+| `/agents` | Public MCP setup, tool arguments and instructions for verifying a comparison |
+| `/llms.txt` | [Markdown index](https://llmstxt.org/) of public sources and interactive tools |
+| `/llms-full.txt` and `/agents.md` | Markdown copies with links to individual answers and canonical HTML pages |
+| `/robots.txt` and `/sitemap.xml` | Crawler policy and the three public HTML URLs |
+
+[site.js](apps/web/app/site.js) defines the public pages, titles, descriptions, canonical URLs and social cards. Studio tabs, trader links and strategy links use fragments. The sitemap excludes fragments, private data, API routes and Markdown copies. The web server serves the public MCP guide for `/Agents.md` and `/AGENTS.md` as well. The repository's contributor instructions stay separate.
+
+Set `SITE_URL` to the public web origin in Vercel or `apps/web/.env.local` before building if it differs from `https://tradebonsai.vercel.app`. Use that same public origin for preview builds. Non-production Vercel builds and `BONSAI_REVIEW_BUILD=1` send `noindex, nofollow` in the HTML and omit the sitemap from `/robots.txt`. Crawlers can read those directives. The API sends `X-Robots-Tag` on responses. The site excludes `/api/` from crawling, and the standalone API exposes a separate `/robots.txt`.
 
 For optional site verification, set `GOOGLE_SITE_VERIFICATION` and `BING_SITE_VERIFICATION` to the public `content` values from [Google Search Console](https://support.google.com/webmasters/answer/9008080) and [Bing Webmaster Tools](https://www.bing.com/webmasters/). Rebuild, verify the homepage tags and submit `/sitemap.xml` for the public origin.
 
-The [guide content](apps/web/app/guide/content.js) supplies the visible answers, structured FAQ and `/llms-full.txt`. The short [llms.txt](https://llmstxt.org/) index links to the public sources. Run `yarn assets` after changing the artwork or share card copy to regenerate the PNG previews, browser icons and install icons in `apps/web/public` with local Chromium. Commit the generated files with their source.
+Edit the [backtesting answers](apps/web/app/guide/content.js) or [agent answers](apps/web/app/agents/content.js) once to update the visible guide, Schema.org FAQ and Markdown together. Run `yarn test:web discovery.spec.js` to check these against the rendered pages with JavaScript off. Run `yarn assets` after changing the artwork or share card copy to regenerate the PNG previews, browser icons and install icons in `apps/web/public` with local Chromium. Commit the generated files with their source.
 
 ## Hosting
 
