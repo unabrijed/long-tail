@@ -212,7 +212,7 @@ function Security({ change, done, busy, setBusy }) {
 
 export function SecurityDialog({ prompt, change, close, finish }) {
   const { mode } = prompt;
-  const { api } = useSession();
+  const { api, emailAppId } = useSession();
   const { wallet } = useWallet();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -257,7 +257,7 @@ export function SecurityDialog({ prompt, change, close, finish }) {
           <p role="status">
             Your new password is ready. Sign in and save a fresh backup code in Wallet &amp; recovery.
           </p>
-          <button className="primary" onClick={() => change('login')}>
+          <button className="primary" onClick={() => change(emailAppId ? 'legacy' : 'login')}>
             Back to sign in
           </button>
         </>
@@ -337,8 +337,8 @@ export function SecurityDialog({ prompt, change, close, finish }) {
                 {signup ? 'I have an account' : 'Create a wallet account'}
               </button>
             )}
-            <button disabled={busy} onClick={() => change('login')}>
-              Use a password
+            <button disabled={busy} onClick={() => change(recover && emailAppId ? 'legacy' : 'login')}>
+              {recover ? 'Back to sign in' : emailAppId ? 'Use email instead' : 'Use a password'}
             </button>
           </div>
         </>

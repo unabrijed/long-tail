@@ -1111,27 +1111,63 @@
   }
 }
 
-.emailChoice {
+.accountDialog .emailLogin p {
+  margin-top: 8px;
+  overflow-wrap: anywhere;
+}
+.emailLogin strong,
+.emailLogin label {
+  color: var(--text);
+}
+.emailLogin input,
+.emailLogin .primary {
+  min-height: 44px;
+}
+.accountDialog .emailLogin button.primary:disabled:not([aria-busy='true']) {
+  background: var(--surface);
+  color: var(--secondary);
+  opacity: 1;
+}
+.emailLogin .verificationCode {
+  font-size: 22px;
+  font-weight: 550;
+  text-align: center;
+  letter-spacing: 0.42em;
+  padding-left: calc(12px + 0.42em);
+}
+.emailMethod {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  margin-right: auto;
+}
+.signInOptions {
+  margin: 12px 0 -6px;
   display: grid;
   gap: 8px;
 }
-.emailChoice button {
-  width: 100%;
+.signInOptions button {
+  font-size: 13px;
+  min-height: 40px;
 }
-.emailChoice span {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 12px;
+.signInOptions button:first-child {
   color: var(--muted);
-  margin-top: 2px;
 }
-.emailChoice span::before,
-.emailChoice span::after {
-  content: '';
-  height: 1px;
-  background: var(--edge);
-  flex: 1;
+.signInOptions [aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+.codeActions {
+  justify-content: space-between;
+}
+.codeActions button:disabled {
+  color: var(--muted);
+  opacity: 1;
+}
+@media (max-width: 480px) {
+  .signInOptions button,
+  .codeActions button {
+    min-height: 44px;
+  }
 }
 .quote .openSwap {
   font-size: 13px;

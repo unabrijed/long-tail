@@ -2,22 +2,27 @@
 import { createContext, Fragment, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { ArrowRight, CircleUserRound, Wallet, LogOut, Mail, X } from 'lucide-react';
 import { WalletProvider, useWallet } from './wallet-connect';
+import { EmailDialog } from './email-login';
 import { SecurityDialog } from './account-security';
 import { apiBase } from './api-url';
-import { ActionButton } from './loaders';
+import { ActionButton, Loading } from './loaders';
 import './accounts.css';
 
 const Session = createContext(null);
 export const useSession = () => useContext(Session);
 
-async function request(path, method = 'GET', body, { handle, token, signal } = {}) {
+async function request(path, method = 'GET', body, { handle, token, privyToken, signal } = {}) {
   const res = await fetch(apiBase + path, {
     method,
     signal,
     cache: 'no-store',
     credentials: token || (method === 'GET' && path.startsWith('/v1/community')) ? 'omit' : 'include',
     headers: {
-      ...(token ? { authorization: 'Bearer ' + token } : handle ? { 'x-bonsai-user': handle } : {}),
+      ...(token || privyToken
+        ? { authorization: 'Bearer ' + (token || privyToken) }
+        : handle
+          ? { 'x-bonsai-user': handle }
+          : {}),
       ...(body === undefined ? {} : { 'content-type': 'application/json' }),
     },
     body: body === undefined ? undefined : JSON.stringify(body),
@@ -35,12 +40,13 @@ export function SessionProvider({ children }) {
   const serial = useRef(0);
   const channel = useRef(null);
   const handle = state.account?.handle;
-  const update = useCallback((account, available = true, privyAppId) => {
+  const update = useCallback((account, config) => {
     serial.current++;
     setState((prev) => ({
       account,
-      available,
-      privyAppId: privyAppId === undefined ? prev.privyAppId : privyAppId,
+      available: config ? config.available : prev.available,
+      privyAppId: config ? config.privyAppId : prev.privyAppId,
+      emailAppId: config ? config.emailAppId : prev.emailAppId,
       ready: true,
       epoch: prev.account && prev.account.handle !== account?.handle ? prev.epoch + 1 : prev.epoch,
     }));
@@ -49,7 +55,7 @@ export function SessionProvider({ children }) {
     const id = ++serial.current;
     try {
       const data = await request('/v1/account');
-      if (serial.current === id) update(data.account, data.available, data.privyAppId);
+      if (serial.current === id) update(data.account, data);
     } catch {
       if (id === serial.current) setState((prev) => ({ ...prev, ready: true }));
     }
@@ -95,12 +101,12 @@ export function SessionProvider({ children }) {
     if (account) prompt?.after?.(account.handle);
   }
   return (
-    <Session.Provider value={{ ...state, open, api, dialogOpen: !!prompt }}>
+    <Session.Provider value={{ ...state, open, api, check, dialogOpen: !!prompt }}>
       <WalletProvider appId={state.privyAppId} epoch={state.epoch}>
         <Fragment key={state.epoch}>{children}</Fragment>
         {prompt &&
           (state.account ||
-            ['login', 'signup', 'wallet', 'wallet-signup', 'recover'].includes(prompt.mode)) && (
+            ['login', 'signup', 'legacy', 'wallet', 'wallet-signup', 'recover'].includes(prompt.mode)) && (
             <AccountDialog
               key={prompt.mode}
               prompt={prompt}
@@ -216,12 +222,27 @@ export function Modal({ children, title, close, busy = false }) {
 
 function AccountDialog({ prompt, change, finish, close }) {
   const { mode, message } = prompt;
-  const { account, api, available } = useSession();
-  const { appId, wallet, startPrivy } = useWallet();
+  const { account, api, available, ready, emailAppId, check } = useSession();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState('');
   if (['security', 'wallet', 'wallet-signup', 'recover'].includes(mode))
     return <SecurityDialog {...{ prompt, change, finish, close }} />;
+  if (mode === 'login' || mode === 'signup') {
+    if (!ready || available === undefined)
+      return (
+        <Modal title="Sign in to Bonsai" close={close}>
+          {ready ? (
+            <p role="alert">
+              Sign-in options could not load. <button onClick={check}>Try again</button>
+            </p>
+          ) : (
+            <Loading>Loading sign-in options</Loading>
+          )}
+        </Modal>
+      );
+    if (emailAppId && available)
+      return <EmailDialog {...{ prompt, change, finish, close }} appId={emailAppId} />;
+  }
   const signup = mode === 'signup';
   const profile = mode === 'settings';
   const password = mode === 'password';
@@ -229,9 +250,11 @@ function AccountDialog({ prompt, change, finish, close }) {
     ? 'Your profile'
     : password
       ? 'Change password'
-      : signup
-        ? 'Create your account'
-        : 'Sign in to Bonsai';
+      : mode === 'legacy'
+        ? 'Sign in with a password'
+        : signup
+          ? 'Create your account'
+          : 'Sign in to Bonsai';
   async function submit(action, body) {
     setBusy(action);
     setError('');
@@ -244,7 +267,7 @@ function AccountDialog({ prompt, change, finish, close }) {
       setBusy('');
     }
   }
-  const active = profile ? 'profile' : mode;
+  const active = profile ? 'profile' : mode === 'legacy' ? 'login' : mode;
   return (
     <Modal title={title} busy={!!busy} close={close}>
       <form
@@ -294,26 +317,6 @@ function AccountDialog({ prompt, change, finish, close }) {
                       : message
                     : 'Save strategies, track your portfolio and connect your own AI agent.'}
                 </p>
-                {appId && !wallet && (
-                  <div className="emailChoice">
-                    <button
-                      type="button"
-                      className="outline"
-                      disabled={!!busy || available === false}
-                      onClick={() => {
-                        change(signup ? 'wallet-signup' : 'wallet');
-                        startPrivy('email');
-                      }}
-                    >
-                      <Mail /> Continue with email
-                    </button>
-                    <small>
-                      Privy verifies your email and opens a Solana wallet. Approve a sign-in message to
-                      finish.
-                    </small>
-                    <span>or use a password</span>
-                  </div>
-                )}
                 <label>
                   Handle
                   <input
@@ -404,9 +407,15 @@ function AccountDialog({ prompt, change, finish, close }) {
       <div className="dialogLinks">
         {profile ? (
           <>
-            <button disabled={!!busy} onClick={() => change('security')}>
-              <Wallet /> Wallet &amp; recovery
-            </button>
+            {account.emailLogin ? (
+              <span className="emailMethod">
+                <Mail /> Email via Privy
+              </span>
+            ) : (
+              <button disabled={!!busy} onClick={() => change('security')}>
+                <Wallet /> Wallet &amp; recovery
+              </button>
+            )}
             <button disabled={!!busy} onClick={() => submit('logout', {})}>
               <LogOut /> Sign out
             </button>
@@ -414,6 +423,10 @@ function AccountDialog({ prompt, change, finish, close }) {
         ) : password ? (
           <button disabled={!!busy} onClick={() => change('settings')}>
             Back to profile
+          </button>
+        ) : mode === 'legacy' ? (
+          <button disabled={!!busy} onClick={() => change('login')}>
+            <Mail /> Use email instead
           </button>
         ) : (
           <>

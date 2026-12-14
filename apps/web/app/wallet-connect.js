@@ -10,13 +10,13 @@ const Connection = createContext(null);
 export const useWallet = () => useContext(Connection);
 const label = (key) => key.slice(0, 5) + '…' + key.slice(-5);
 
-class ProviderBoundary extends Component {
+export class ProviderBoundary extends Component {
   state = { failed: false };
   static getDerivedStateFromError() {
     return { failed: true };
   }
   componentDidCatch() {
-    this.props.fail('Privy did not load. Check the app configuration or use a Solana wallet.');
+    this.props.fail('Privy did not load. Retry or choose another sign-in method.');
   }
   render() {
     return this.state.failed ? null : this.props.children;
@@ -121,10 +121,10 @@ export function WalletProvider({ appId, epoch, children }) {
         cancel('Connection cancelled or unsupported. Choose a Solana wallet that supports message signing.');
     }
   };
-  const startPrivy = (method) => {
+  const startPrivy = () => {
     pending.current++;
     setError('');
-    setPrivy(method === 'email' ? 'email' : true);
+    setPrivy(true);
   };
   return (
     <Connection.Provider
@@ -157,7 +157,6 @@ export function WalletProvider({ appId, epoch, children }) {
             accept={accept}
             cancel={cancel}
             onModal={setModalOpen}
-            method={privy}
             onMissing={setCreateWallet}
           />
         </ProviderBoundary>

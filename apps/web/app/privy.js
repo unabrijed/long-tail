@@ -22,7 +22,7 @@ const config = {
 };
 const options = { uiOptions: { showWalletUIs: true } };
 
-function Embedded({ accept, cancel, onModal, method, onMissing }) {
+function Embedded({ accept, cancel, onModal, onMissing }) {
   const { ready, authenticated, logout } = usePrivy();
   const { isOpen } = useModalStatus();
   const { wallets, ready: walletsReady } = useWallets();
@@ -43,8 +43,8 @@ function Embedded({ accept, cancel, onModal, method, onMissing }) {
   useEffect(() => {
     if (!ready || authenticated || attempted.current) return;
     attempted.current = true;
-    login(method === 'email' ? { loginMethods: ['email'] } : undefined);
-  }, [ready, authenticated, login, method]);
+    login();
+  }, [ready, authenticated, login]);
   const address = embedded?.address;
   // An existing Privy session can have been created before wallet onboarding was enabled.
   useEffect(() => {
