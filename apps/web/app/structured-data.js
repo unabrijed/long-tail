@@ -1,4 +1,4 @@
-import { absolute, studio } from './site';
+import { absolute, publicPages, studio } from './site';
 
 const website = {
   '@type': 'WebSite',
@@ -18,6 +18,14 @@ const application = {
   applicationCategory: 'FinanceApplication',
   operatingSystem: 'Any',
   browserRequirements: 'Requires JavaScript',
+  softwareHelp: publicPages
+    .filter((page) => page.markdown)
+    .map(({ path, title }) => ({
+      '@type': 'CreativeWork',
+      '@id': absolute(path + '#page'),
+      url: absolute(path),
+      name: title,
+    })),
   isPartOf: { '@id': website['@id'] },
 };
 
@@ -32,6 +40,20 @@ export function StructuredData({ page, questions }) {
     inLanguage: 'en',
     isPartOf: { '@id': website['@id'] },
     about: { '@id': application['@id'] },
+    ...(page.markdown && {
+      encoding: {
+        '@type': 'MediaObject',
+        contentUrl: absolute(page.markdown),
+        encodingFormat: 'text/markdown',
+      },
+      breadcrumb: {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: website.name, item: website.url },
+          { '@type': 'ListItem', position: 2, name: page.heading, item: absolute(page.path) },
+        ],
+      },
+    }),
     mainEntity: questions
       ? questions.map(({ id, question, answer, code }) => ({
           '@type': 'Question',
