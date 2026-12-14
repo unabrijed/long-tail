@@ -57,7 +57,12 @@ test('Solana sign-in, backup recovery, and a separate wallet confirmation per Ju
   };
   const handle = 'fern_wallet';
   const account = button(page, 'Account settings for @' + handle);
-  const login = () => button(page.getByRole('banner'), 'Sign in').click();
+  const login = async () => {
+    await button(page.getByRole('banner'), 'Sign in').click();
+    await expect(dialog(page).getByLabel('Email address')).toBeVisible();
+    await expect(dialog(page).locator('input[type=password]')).toHaveCount(0);
+    await button(dialog(page), 'Other sign-in options').click();
+  };
   const signout = async () => {
     await account.click();
     await button(dialog(page), 'Sign out').click();
@@ -65,8 +70,6 @@ test('Solana sign-in, backup recovery, and a separate wallet confirmation per Ju
   };
   await page.goto('/#demo-5m');
   await login();
-  await expect(button(dialog(page), 'Continue with email')).toBeVisible();
-  await capture('email');
   await button(dialog(page), 'Sign in with a wallet').click();
   await button(dialog(page), 'Connect Test wallet').click();
   await button(dialog(page), 'Create a wallet account').click();
@@ -147,6 +150,7 @@ test('Solana sign-in, backup recovery, and a separate wallet confirmation per Ju
   ).toBeNull();
   await signout();
   await login();
+  await button(dialog(page), 'Use an existing password').click();
   await button(dialog(page), 'Forgot password?').click();
   await dialog(page).getByLabel('Handle').fill(handle);
   await dialog(page).getByLabel('Backup code').fill(code);

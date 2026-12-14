@@ -3,6 +3,7 @@
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { isolatedDatabase } from '../apps/api/test/database.js';
+import { testSession } from '../apps/api/test/privy-session.js';
 import { createServer } from 'node:net';
 import { setTimeout as wait } from 'node:timers/promises';
 
@@ -18,7 +19,6 @@ const options = {
     TMPDIR: process.env.TMPDIR,
     NODE_ENV: 'production',
     COINGECKO_API_KEY: 'fixture',
-    PRIVY_APP_ID: 'c' + '0'.repeat(24),
     WEB_ORIGIN: origin,
     NEXT_PUBLIC_API_URL: '/api',
     NEXT_TELEMETRY_DISABLED: '1',
@@ -31,11 +31,16 @@ await once(probe, 'listening');
 probe.close();
 await once(probe, 'close');
 // Each browser scenario gets fresh users and fresh per-IP rate limits.
-for (const suite of ['workspaces', 'wallet']) {
+for (const suite of ['workspaces', 'wallet', 'email']) {
   let web;
   const database = await isolatedDatabase(dbURL.href);
   try {
     options.env.DATABASE_URL = database.url;
+    const appId = 'c' + '0'.repeat(24);
+    const email = suite === 'email' ? await testSession(appId) : null;
+    options.env.PRIVY_APP_ID = suite === 'wallet' ? appId : '';
+    options.env.PRIVY_EMAIL_APP_ID = email ? appId : '';
+    options.env.BONSAI_TEST_JWK = email ? JSON.stringify(email.key) : '';
     const [exit] = await once(run('apps/api/src/migrate.js'), 'exit');
     if (exit !== 0) throw Error('Migration failed.');
     web = run(
@@ -70,7 +75,15 @@ for (const suite of ['workspaces', 'wallet']) {
         '--output=test-results/' + suite,
         ...process.argv.slice(2),
       ],
-      { stdio: 'inherit', env: { ...process.env, BONSAI_ACCOUNT_TESTS: '1', CHART_TEST_URL: origin } },
+      {
+        stdio: 'inherit',
+        env: {
+          ...process.env,
+          BONSAI_ACCOUNT_TESTS: '1',
+          BONSAI_TEST_SESSION: email?.token || '',
+          CHART_TEST_URL: origin,
+        },
+      },
     );
     const [code] = await once(runner, 'exit');
     process.exitCode = code ?? 1;

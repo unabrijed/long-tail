@@ -2,6 +2,12 @@
 import { defaultMarket } from '@tailsmith/core';
 const original = globalThis.fetch;
 globalThis.fetch = async (resource, options) => {
+  if (
+    process.env.BONSAI_TEST_JWK &&
+    String(resource?.url || resource) ===
+      'https://auth.privy.io/api/v1/apps/' + process.env.PRIVY_EMAIL_APP_ID + '/jwks.json'
+  )
+    return Response.json({ keys: [JSON.parse(process.env.BONSAI_TEST_JWK)] });
   if (!String(resource?.url || resource).startsWith('https://pro-api.coingecko.com/'))
     return original(resource, options);
   const url = new URL(resource?.url || resource);
