@@ -110,10 +110,12 @@ test('the guide, answer markup and Markdown agree without JavaScript', async ({ 
 
 test('robots and the sitemap reference only the public site', async ({ request }) => {
   const robots = await request.get('/robots.txt');
+  expect(robots.status()).toBe(200);
   expect(robots.headers()['content-type']).toContain('text/plain');
   const rules = await robots.text();
   expect(rules).toMatch(/User-agent: \*\s+Allow: \/\s/i);
   expect(rules).toContain('Disallow: /api/');
+  expect(rules).toContain('Disallow: /api$');
   if (preview) expect(rules).not.toContain('Sitemap:');
   else expect(rules).toContain('Sitemap: ' + absolute('/sitemap.xml'));
   const xml = await request.get('/sitemap.xml');
