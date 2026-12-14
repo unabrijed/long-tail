@@ -16,7 +16,7 @@ try {
   const page = await browser.newPage({ offline: true });
   async function render(width, height, html) {
     await page.setViewportSize({ width, height });
-    await page.setContent('<!doctype html><style>body{margin:0;background:#151916}</style>' + html);
+    await page.setContent('<!doctype html><style>body{margin:0;background:#fff}</style>' + html);
     await page.evaluate(() => document.fonts.ready);
     return page.screenshot({ type: 'png' });
   }
