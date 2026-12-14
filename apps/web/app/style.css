@@ -105,6 +105,7 @@ body:has(.expandedChart) .studioIntro{visibility:hidden}
  .studioIntro .tryAgent+a{font-size:12px;gap:5px;margin-left:auto}
  .studioHeader{height:64px;padding-block:0;justify-content:space-between}
  .studioIntro p{display:block;order:1;width:100%}
+ main noscript p{max-width:65ch;margin:12px 4px}
 }
 .studio{display:grid;grid-template-columns:minmax(0,1fr) clamp(370px,29vw,440px);gap:12px}
 .panel{min-width:0;background:var(--panel);border:1px solid var(--edge);border-radius:12px}
@@ -179,7 +180,7 @@ td,th{padding:8px 16px;border-bottom:1px solid var(--edge)}
 th{font-weight:500;color:var(--muted)}
 td:first-child,th:first-child{text-align:left}
 .fills p{padding:16px}
-footer{padding:15px 6px}
+footer{padding:15px 6px;flex-wrap:wrap}
 footer a:hover,.detailsDialog a{color:var(--accent)}
 .content{max-width:1040px;margin:10px auto;min-height:calc(100svh - 170px)}
 .content>.panel:not(.picker),.dialogBody{padding:22px}

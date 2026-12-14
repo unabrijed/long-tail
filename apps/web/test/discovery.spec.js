@@ -67,6 +67,7 @@ for (const [path, image] of [
     await expect(page.locator('link[rel="describedby"]')).toHaveAttribute('href', '/llms.txt');
     if (path === '/') {
       await expect(page.locator('a[href="/guide"]')).toBeVisible();
+      await expect(page.locator('a[href="/agents"]')).toBeVisible();
       await expect(page.getByText(/Enable JavaScript/)).toBeVisible();
       await expect(page.locator('.studio')).toBeHidden();
     }

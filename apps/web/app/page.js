@@ -1,4 +1,5 @@
 import { BookOpen, Terminal } from 'lucide-react';
+import { introduction } from './guide/content';
 import { guide, pageMetadata, preview, studio } from './site';
 import { StructuredData } from './structured-data';
 import Studio from './studio';
@@ -30,9 +31,10 @@ export default function Page() {
           </a>
         </div>
         <noscript>
+          <p>{introduction}</p>
           <p>
-            Enable JavaScript to run a simulation. The guide explains how Bonsai models trades, fees and
-            slippage.
+            Enable JavaScript to run a simulation. Both the backtesting guide and the MCP setup guide work
+            without JavaScript.
           </p>
         </noscript>
       </Studio>

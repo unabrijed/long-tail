@@ -458,6 +458,9 @@ function Workbench({ children }) {
           <a href="https://www.tradingview.com/" target="_blank" rel="noreferrer">
             TradingView Lightweight Charts™ © 2025 TradingView, Inc.
           </a>
+          <a href="/agents" target="_blank" rel="noopener">
+            MCP setup guide
+          </a>
           <span>
             {tab === 'Swap'
               ? 'Real funds · Approval required for every swap'
