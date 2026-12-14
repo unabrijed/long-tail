@@ -22,7 +22,7 @@ The default branch `sacred` serves [the public app](https://tradebonsai.vercel.a
 2. With two disposable accounts, publish a strategy and start live paper tracking. Follow it with a smaller paper budget in the second account. Check a new fill on both accounts, rank, proportional sizes, no duplicate fills, and the stopped copy after unpublishing. Confirm that account-specific data stays private.
 3. Issue a read-only agent key scoped to one strategy and market. List tools, read the context, compare the candle hashes across intervals, check denial of wallet access and confirm revocation returns HTTP 401. Never record the key.
 4. Check the Solana mint pair, insufficient balance and cancellation flows. The automated funded-wallet test uses a local RPC fixture. A real funded transaction requires separate authorization, a fresh quote and the wallet owner's explicit approval. Do not send a mainnet transaction as part of a routine release check.
-5. Inspect the canonical URL, share images, guide, sitemap, robots rules and both Markdown endpoints. Rehearsals must carry `noindex`. Production must reference its own public origin.
+5. Check the canonical URLs and share images for `/`, `/guide` and `/agents`. Verify that `/sitemap.xml` lists only those pages. Follow `/llms.txt` to `/llms-full.txt` and `/agents.md` and check their source links. Rehearsals must carry `noindex` and omit the sitemap from `/robots.txt`. Production must reference its own public origin.
 
 ## Production sequence and rollback
 
