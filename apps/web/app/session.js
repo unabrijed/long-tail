@@ -161,6 +161,7 @@ export function AccountButton() {
       className="accountButton"
       onClick={() => open()}
       aria-haspopup="dialog"
+      title={account ? '@' + account.handle : undefined}
       aria-label={account ? 'Account settings for @' + account.handle : 'Sign in'}
     >
       {account ? (

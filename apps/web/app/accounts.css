@@ -1,7 +1,8 @@
 .studioHeader .accountButton {
   flex: none;
-  color: var(--accent);
+  color: var(--text);
   border: 1px solid var(--outline);
+  box-shadow: var(--shadow);
   padding: 7px 12px;
   font-size: 13px;
   min-height: 36px;
@@ -22,12 +23,12 @@
   width: 29px;
   height: 29px;
   border-radius: 50%;
-  color: #c4f3ce;
-  background: #294433;
-  border: 1px solid #41644f;
-  font:
-    600 14px/1 Georgia,
-    serif;
+  color: var(--accent);
+  background: var(--soft);
+  border: 1px solid var(--focus);
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1;
   text-transform: uppercase;
 }
 .workspaceLogin,
@@ -733,8 +734,8 @@
     gap: 7px;
   }
   .studioHeader nav button {
-    padding: 0 3px;
-    font-size: 12px;
+    padding: 0;
+    font-size: clamp(11px, 2.8vw, 12px);
   }
   .studioHeader .accountButton {
     font-size: 12px;
@@ -833,8 +834,7 @@
 }
 @media (max-width: 385px) {
   .studioHeader nav button {
-    font-size: 11px;
-    padding: 0 2px;
+    font-size: 10.5px;
   }
   .studioHeader {
     padding-inline: 8px;
