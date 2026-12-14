@@ -1090,12 +1090,11 @@
   flex: 1;
 }
 .quote .openSwap {
-  order: 1;
   font-size: 13px;
   flex: none;
   padding: 7px 10px;
   gap: 5px;
-  background: var(--panel);
+  color: var(--accent);
 }
 @media (max-width: 1100px) and (min-width: 991px) {
   .quote:has(.openSwap) .metric {
@@ -1127,6 +1126,12 @@
     font-size: 14px;
   }
   .quote:has(.openSwap) .marketButton .token {
-    display: none;
+    width: 26px;
+    height: 26px;
+    font-size: 13px;
+  }
+  .quote:has(.openSwap) .marketButton .sol i {
+    width: 13px;
+    height: 3px;
   }
 }

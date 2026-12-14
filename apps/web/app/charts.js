@@ -149,17 +149,19 @@ export function MarketChart({
             {last ? amount(market.liquidityUsd) : <Skeleton width={54} height={14} />}
           </div>
         )}
-        <MarketInfo market={market} />
-        {swap && !expanded && (
-          <button
-            className="openSwap outline"
-            disabled={busy || !last}
-            onClick={swap}
-            title="Swap real tokens on Solana"
-          >
-            <ArrowLeftRight /> Swap
-          </button>
-        )}
+        <div className="quoteActions">
+          <MarketInfo market={market} />
+          {swap && !expanded && (
+            <button
+              className="openSwap outline"
+              disabled={busy || !last}
+              onClick={swap}
+              title="Swap real tokens on Solana"
+            >
+              <ArrowLeftRight /> Swap
+            </button>
+          )}
+        </div>
       </div>
       <div className="toolbar" role="group" aria-label="Chart tools">
         {Object.keys(periods).map((period) => (

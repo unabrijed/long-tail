@@ -132,27 +132,17 @@ body:has(.expandedChart) .studioIntro{visibility:hidden}
 .sol i:last-child{background:linear-gradient(110deg,#9d4df7,#766ffe)}
 .network .token{width:21px;height:21px;gap:1px}
 .network .sol i{width:11px;height:2px}
-.quote{position:relative;isolation:isolate;overflow:hidden;border-radius:inherit;border-bottom-left-radius:0;border-bottom-right-radius:0;padding:14px 18px;gap:clamp(18px,2.5vw,44px);border-bottom:1px solid var(--edge)}
-.quote::after{
-  content:"";
-  flex:1 1 0;
-  max-width:350px;
-  align-self:stretch;
-  margin:-14px -54px -14px auto;
-  background:url("/ridge.svg") right bottom / auto 100% no-repeat;
-  mask-image:linear-gradient(to left,transparent,#000 min(18%,58px),#000 min(65%,215px),transparent min(100%,350px));
-  opacity:.8;
-  pointer-events:none;
-  z-index:-1;
-}
-.quote>.iconButton{order:1}
-.marketButton{font-size:18px;letter-spacing:-.03em;text-align:left;color:var(--text);padding:4px 6px;margin:-4px -6px;font-weight:620;gap:11px;overflow-wrap:anywhere}
+.quote{padding:14px 18px;gap:clamp(20px,2.5vw,44px);border-bottom:1px solid var(--edge)}
+.quoteActions{display:flex;align-items:center;gap:8px;margin-left:auto;flex:none}
+.marketButton{font-size:18px;letter-spacing:-.035em;text-align:left;color:var(--text);padding:4px 6px;margin:-4px -6px;font-weight:650;gap:11px;overflow-wrap:anywhere}
+.marketButton span{min-width:0}
 .marketButton .lucide{color:var(--muted)}
 .marketButton small,.quote small,.identity small,.stats small{display:block;font-weight:450;letter-spacing:0}
-.lastPrice{padding-left:22px;border-left:1px solid var(--edge);font-size:18px}
+.lastPrice{padding-left:24px;border-left:1px solid var(--edge);font-size:18px;flex:none}
+.lastPrice strong{letter-spacing:-.03em;font-weight:640}
 .lastPrice small{font-weight:550}
 .lastPrice span{color:var(--muted);font-weight:400}
-.metric{display:grid;gap:4px;font-size:14px;font-weight:540}
+.metric{display:grid;gap:3px;font-size:14px;font-weight:580;flex:none}
 .tabs button:last-child{margin-left:auto}
 .switch button{padding:6px 10px;font-size:12px;border-radius:5px}
 .switch [aria-pressed=true]{background:var(--soft);color:var(--accent)}
@@ -243,7 +233,7 @@ body:has(dialog[open]){overflow:hidden}
  nav button{padding:0 8px}
  .network{display:none}
  .quote{gap:17px;padding:14px}
- .metric:last-of-type{display:none}
+ .metric+.metric{display:none}
 }
 @media(max-width:990px){
  .searchToggle{min-width:0}
@@ -281,8 +271,9 @@ body:has(dialog[open]){overflow:hidden}
  .quote{flex-wrap:wrap;gap:10px 14px}
  .marketButton,.lastPrice{font-size:16px}
  .marketButton{gap:6px}
- .metric,.metric:last-of-type,.quote::after{display:none}
- .quote>.iconButton{padding:5px;margin-left:auto}
+ .metric{display:none}
+ .quoteActions{gap:5px}
+ .quoteActions .iconButton{padding:5px}
  .editor{display:flex;padding:14px}
  .conditions{margin-top:2px}
  .rule{grid-template-columns:minmax(0,1fr) 54px 20% 20px;gap:6px}
