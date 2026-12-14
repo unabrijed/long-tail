@@ -382,12 +382,18 @@
 .strategyGrid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  align-items: start;
-  gap: 14px;
+  gap: 16px;
 }
 .strategyCard {
-  padding: 18px;
+  padding: 20px;
   min-width: 0;
+}
+.strategyCard:not(.followCard, .copyCard) {
+  display: flex;
+  flex-direction: column;
+}
+.strategyCard > :is(.scoreBlock, .liveScore, .noScore, .savedSizing) {
+  margin-top: auto;
 }
 .strategyCard > .row {
   min-height: 36px;
@@ -399,6 +405,8 @@
 .strategyCard h2 {
   margin: 13px 0 6px;
   font-size: 18px;
+  letter-spacing: -0.035em;
+  overflow-wrap: anywhere;
 }
 .strategyCard .labelMarket,
 .publicDetail .labelMarket {
@@ -437,7 +445,7 @@
   font:
     12px/1.6 ui-monospace,
     monospace;
-  color: #c3dbc9;
+  color: var(--secondary);
 }
 .ruleList {
   margin-top: 10px;
@@ -486,6 +494,9 @@
   display: flex;
   margin-top: 14px;
 }
+.strategyCard > .textLink {
+  width: 100%;
+}
 .historyRow {
   grid-template-columns: minmax(0, 2.6fr) repeat(2, minmax(0, 1fr)) minmax(0, 0.7fr) auto;
 }
@@ -523,6 +534,10 @@
 .rank {
   color: var(--gold);
   white-space: nowrap;
+  background: var(--warning);
+  padding: 4px 8px;
+  border-radius: 6px;
+  flex-shrink: 0;
 }
 .poolFilter {
   max-width: 100%;
@@ -658,7 +673,7 @@
   .botPool:hover,
   .benchmarkNote summary:hover,
   .ruleSummary summary:hover {
-    color: #c8f9cf;
+    color: var(--accent-hover);
   }
   .accountDialog .danger:hover:enabled {
     color: var(--on-accent);
@@ -959,6 +974,13 @@
 .trackedBadge {
   margin-left: auto;
 }
+.trackedBadge::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
 .publicProfile {
   flex-wrap: wrap;
 }
@@ -977,6 +999,11 @@
 .trackActions .textLink,
 .liveScore p {
   margin: 0;
+}
+.trackActions {
+  flex-direction: column;
+  align-items: flex-start;
+  margin-bottom: 0;
 }
 .trackActions button {
   padding: 8px 10px;
