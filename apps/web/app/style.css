@@ -205,8 +205,8 @@ footer a:hover,.detailsDialog a{color:var(--accent)}
 .pill{color:var(--accent);font-size:12px}
 summary{cursor:pointer}
 pre{overflow:auto;background:var(--bg);padding:12px;border-radius:6px}
-dialog{margin:auto;padding:0;color:var(--text);border:none;background:transparent;max-height:84dvh;max-width:calc(100% - 24px);border-radius:12px;overscroll-behavior:contain}
-dialog::backdrop{background:#060a07bd;backdrop-filter:blur(5px)}
+dialog{margin:auto;padding:0;color:var(--text);border:none;background:transparent;max-height:84dvh;max-width:calc(100% - 24px);border-radius:14px;overscroll-behavior:contain;box-shadow:var(--modal)}
+dialog::backdrop{background:#14213252;backdrop-filter:blur(4px)}
 body:has(dialog[open]){overflow:hidden}
 .searchDialog{width:690px;margin-top:9dvh}
 .detailsDialog{width:480px;background:var(--panel);border:1px solid var(--edge)}
@@ -219,7 +219,7 @@ body:has(dialog[open]){overflow:hidden}
 .searchField{gap:10px;color:var(--muted);padding:0 12px}
 .searchField input{padding:0;background:none;border:0;box-shadow:none;height:44px}
 .examples{margin:14px 0;gap:6px;flex-wrap:wrap}
-.examples button{font-size:12px;background:var(--surface);color:#ced9d0;padding:6px 11px}
+.examples button{font-size:12px;background:var(--surface);color:var(--secondary);padding:6px 11px}
 .match{font-size:13px;color:var(--accent);margin-bottom:12px}
 .marketRow{display:flex;align-items:center;border-top:1px solid var(--edge)}
 .marketChoice,.labels{display:grid;grid-template-columns:minmax(0,1fr) 20% 20% 20px;gap:10px;text-align:right;padding:12px 7px;font-size:13px}
@@ -367,16 +367,15 @@ button[aria-busy=true]{opacity:1;cursor:progress;color:var(--accent)}
 .pendingChoice>.skeleton{justify-self:end}
 .pendingChoice .identity>span:last-child{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;min-width:0}
 .pendingChoice .token{border-radius:50%}
-.marketChoice[aria-busy=true],.marketChoice:focus-visible{background-color:#24352b}
+.marketChoice[aria-busy=true],.marketChoice:focus-visible{background-color:var(--soft)}
 .marketChoice small .loading{font-size:12px}
 .match,.keyHint{display:flex;align-items:center;gap:6px}
 .match{justify-content:space-between;min-height:22px;overflow-wrap:anywhere}
 .keyHint{color:var(--muted);font-size:12px;flex-shrink:0}
 .picker kbd{margin:0;width:auto;min-width:20px;padding:1px 4px;text-align:center;font-size:11px;color:var(--muted)}
 .keyHint kbd:last-of-type{margin-left:7px}
-.examples button[aria-pressed=true]{background:var(--soft);color:var(--accent);box-shadow:inset 0 0 0 1px #9cdeb24a}
+.examples button[aria-pressed=true]{background:var(--soft);color:var(--accent);box-shadow:inset 0 0 0 1px var(--focus)}
 .searchField:focus-within>.lucide{color:var(--accent)}
-.searchDialog,.detailsDialog{box-shadow:0 24px 100px #0008,0 8px 24px #0005}
 .empty strong{font-size:15px;color:var(--text)}
 .botList{align-self:stretch}
 .botList .empty{min-height:258px}
@@ -429,7 +428,7 @@ button[aria-busy=true]{opacity:1;cursor:progress;color:var(--accent)}
  .pulse i:nth-child(5){animation-delay:-.4s}
  .halo:after{animation:orbit 1.6s linear infinite}
  .skeleton{animation:breathe 1.65s ease-in-out infinite}
- dialog[open]{animation:openPanel .18s cubic-bezier(.2,.7,.2,1)}
+ dialog[open]{animation:openPanel .18s var(--ease-out)}
  dialog[open]::backdrop,.runArea .up,.verified{animation:appear .2s ease-out}
  button.primary,.examples button,.switch button{transition:transform .15s var(--ease-out),color .14s,background-color .14s}
  button.primary:active:enabled,.examples button:active:enabled,.switch button:active:enabled{transform:scale(.98)}
