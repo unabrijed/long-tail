@@ -14,7 +14,12 @@ const cookieName = secure ? '__Host-bonsai' : 'bonsai_local';
 const sessionSeconds = 14 * 86400;
 const derive = promisify(scrypt);
 const sessionScopes = ['read', 'strategy:write', 'bots:control', 'tokens:manage'];
-export const profile = ({ handle, display_name, bio }) => ({ handle, displayName: display_name, bio });
+export const profile = ({ handle, display_name, bio, email_login }) => ({
+  handle,
+  displayName: display_name,
+  bio,
+  ...(email_login && { emailLogin: true }),
+});
 export const validHandle = (value) => typeof value === 'string' && /^[a-z][a-z0-9_]{2,23}$/.test(value);
 
 export function fail(statusCode, message) {
@@ -57,7 +62,8 @@ export async function sessionIdentity(req) {
   const {
     rows: [row],
   } = await db.query(
-    `SELECT a.id, a.handle, a.display_name, a.bio FROM accounts a JOIN sessions s ON s.account_id=a.id
+    `SELECT a.id, a.handle, a.display_name, a.bio, a.privy_subject_hash IS NOT NULL AS email_login
+     FROM accounts a JOIN sessions s ON s.account_id=a.id
      WHERE s.hash=$1 AND s.expires_at>now()`,
     [digest],
   );
@@ -163,16 +169,24 @@ async function signIn(req, reply, signup) {
   return reply.code(signup ? 201 : 200).send({ account: profile(user) });
 }
 
-export function publicPrivyId() {
-  const id = process.env.PRIVY_APP_ID;
+function publicId(id) {
   // Only the public application identifier belongs in the client.
   return id && /^c[a-z0-9]{24}$/.test(id) && id !== process.env.PRIVY_APP_SECRET ? id : null;
 }
 
+export const publicPrivyId = () => publicId(process.env.PRIVY_APP_ID);
+// An email-only deployment does not opt in to wallet creation or real swaps.
+export const emailAppId = () => publicId(process.env.PRIVY_EMAIL_APP_ID || process.env.PRIVY_APP_ID);
+
 export function registerAccounts(app) {
   app.get('/v1/account', async (req) => {
     const identity = await sessionIdentity(req);
-    return { account: identity?.account ?? null, available: !!db, privyAppId: publicPrivyId() };
+    return {
+      account: identity?.account ?? null,
+      available: !!db,
+      privyAppId: publicPrivyId(),
+      emailAppId: emailAppId(),
+    };
   });
   app.post('/v1/account/signup', (req, reply) => signIn(req, reply, true));
   app.post('/v1/account/login', (req, reply) => signIn(req, reply, false));
@@ -196,7 +210,8 @@ export function registerAccounts(app) {
     )
       fail(400, 'Choose a display name up to 48 characters and a bio up to 200.');
     const { rows } = await db.query(
-      'UPDATE accounts SET display_name=$2, bio=$3 WHERE id=$1 RETURNING handle,display_name,bio',
+      `UPDATE accounts SET display_name=$2, bio=$3 WHERE id=$1
+       RETURNING handle,display_name,bio,privy_subject_hash IS NOT NULL AS email_login`,
       [req.identity.owner, displayName.trim(), bio.trim()],
     );
     return { account: profile(rows[0]) };

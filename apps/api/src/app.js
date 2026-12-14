@@ -18,6 +18,7 @@ import {
 import { registerLibrary } from './library.js';
 import { registerRecovery, lockAccount } from './recovery.js';
 import { registerWallet } from './wallet.js';
+import { registerPrivy } from './privy.js';
 import { candlesFor, poolsFor, swapPair, validAddress } from './market.js';
 import { initialState } from './paper.js';
 import { identify, hash } from './auth.js';
@@ -79,6 +80,7 @@ async function requireScope(req, reply, scope, { bearerOnly = false } = {}) {
   return true;
 }
 registerAccounts(app);
+registerPrivy(app);
 registerRecovery(app);
 registerWallet(app);
 registerLibrary(app);
