@@ -1,6 +1,6 @@
 import { test, expect } from 'playwright/test';
 
-const origin = new URL(process.env.SITE_URL || 'https://tailsmith.vercel.app');
+const origin = new URL(process.env.SITE_URL || 'https://tradebonsai.vercel.app');
 const absolute = (path) => new URL(path, origin).href;
 const preview = Boolean(process.env.VERCEL_ENV && process.env.VERCEL_ENV !== 'production');
 

@@ -4,20 +4,20 @@
 
 Hosted links point to the public AI Agents demo on `sacred`. Use the [local workspace preview](#try-the-workspaces-locally) to try the [trader workflow](#trader-workflow), accounts, live paper copies and wallet swaps on this branch.
 
-[Try the agent](https://tailsmith.vercel.app/#agent) · [Open Studio](https://tailsmith.vercel.app) · [Backtesting guide](https://tailsmith.vercel.app/guide) · [Data by CoinGecko API](https://www.coingecko.com/en/api)
+[Try the agent](https://tradebonsai.vercel.app/#agent) · [Open Studio](https://tradebonsai.vercel.app) · [Backtesting guide](https://tradebonsai.vercel.app/guide) · [Data by CoinGecko API](https://www.coingecko.com/en/api)
 
 ## Try the demo
 
-**In your browser**, open the [public demo](https://tailsmith.vercel.app/#agent) and select **Run comparison**. No signup, API key or wallet is needed. The browser runs the same MCP tools as the agent. Open **Inspect evidence** for the candle hash and latest fill, or select [5m](https://tailsmith.vercel.app/#demo-5m) or [15m](https://tailsmith.vercel.app/#demo-15m) to inspect that run in Studio.
+**In your browser**, open the [public demo](https://tradebonsai.vercel.app/#agent) and select **Run comparison**. No signup, API key or wallet is needed. The browser runs the same MCP tools as the agent. Open **Inspect evidence** for the candle hash and latest fill, or select [5m](https://tradebonsai.vercel.app/#demo-5m) or [15m](https://tradebonsai.vercel.app/#demo-15m) to inspect that run in Studio.
 
 **With an agent**, choose one command in a terminal, then start a new session in your signed-in client. The demo does not need a Bonsai credential.
 
 ```sh
 # Codex
-codex mcp add bonsai_demo --url https://tailsmith.vercel.app/api/mcp/demo
+codex mcp add bonsai_demo --url https://tradebonsai.vercel.app/api/mcp/demo
 
 # Claude Code
-claude mcp add --transport http bonsai_demo https://tailsmith.vercel.app/api/mcp/demo
+claude mcp add --transport http bonsai_demo https://tradebonsai.vercel.app/api/mcp/demo
 ```
 
 Ask your agent this question.
@@ -188,7 +188,7 @@ For account and wallet browser tests, set `TEST_DATABASE_URL` to a **local test 
 
 Studio (`/`) and the backtesting guide (`/guide`) are the two public pages in `/sitemap.xml`. Public trader and strategy links use fragments on Studio. Private tabs require a session and are excluded from the sitemap. Both pages render their titles, descriptions, canonical links, Open Graph and X cards, and Schema.org JSON-LD at build time. The guide also works without JavaScript.
 
-Set `SITE_URL` to the public web origin in Vercel or `apps/web/.env.local` before building if it differs from `https://tailsmith.vercel.app`. Use that same public origin for preview builds. Non-production Vercel builds send `noindex, nofollow` in the HTML and omit the sitemap from `/robots.txt`. Crawlers can read those directives. The API sends `X-Robots-Tag` on responses. The site excludes `/api/` from crawling, and the standalone API exposes a separate `/robots.txt`.
+Set `SITE_URL` to the public web origin in Vercel or `apps/web/.env.local` before building if it differs from `https://tradebonsai.vercel.app`. Use that same public origin for preview builds. Non-production Vercel builds send `noindex, nofollow` in the HTML and omit the sitemap from `/robots.txt`. Crawlers can read those directives. The API sends `X-Robots-Tag` on responses. The site excludes `/api/` from crawling, and the standalone API exposes a separate `/robots.txt`.
 
 For optional site verification, set `GOOGLE_SITE_VERIFICATION` and `BING_SITE_VERIFICATION` to the public `content` values from [Google Search Console](https://support.google.com/webmasters/answer/9008080) and [Bing Webmaster Tools](https://www.bing.com/webmasters/). Rebuild, verify the homepage tags and submit `/sitemap.xml` for the public origin.
 
@@ -196,7 +196,7 @@ The [guide content](apps/web/app/guide/content.js) supplies the visible answers,
 
 ## Hosting
 
-The [production site](https://tailsmith.vercel.app) serves the shared Fastify API through the Next.js Node runtime under `/api`. [Health](https://tailsmith.vercel.app/api/health) reports database connectivity and the latest worker heartbeat. A push to `sacred` deploys the site and API together. The existing `@tailsmith` package names, hosting domain and `TAILSMITH_*` variables are retained for compatibility.
+The [production site](https://tradebonsai.vercel.app) serves the shared Fastify API through the Next.js Node runtime under `/api`. [Health](https://tradebonsai.vercel.app/api/health) reports database connectivity and the latest worker heartbeat. A push to `sacred` deploys the site and API together. The existing `@tailsmith` package names and `TAILSMITH_*` variables are retained for compatibility.
 
 - **Vercel** uses `apps/web` as its root and always calls same-origin `/api`. Set `WEB_ORIGIN` and `SITE_URL` to the production origin. Supply the public `PRIVY_APP_ID` to enable email onboarding and swaps. Store the CoinGecko key, optional operator token, database URL and TLS configuration as server-only secrets. Use inline `DATABASE_SSL_CA` for hosted services. The Next.js route never runs migrations or starts a worker. A branch preview needs its own database, migration, provider credentials and worker. Browser writes on previews accept the deployment and branch URLs from Vercel.
 - **Railway** hosts PostgreSQL and the persistent paper worker. The worker uses `yarn start` with `TAILSMITH_SERVICE=worker`, the private database connection, TLS configuration and CoinGecko key. Run migrations before first use. A separate API process is also supported with `TAILSMITH_SERVICE=api`. Its routes start at `/` without the Vercel prefix.

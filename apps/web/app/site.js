@@ -1,5 +1,5 @@
 // Use the public origin even when rendering on a branch or deployment URL.
-export const site = new URL(process.env.SITE_URL || 'https://tailsmith.vercel.app');
+export const site = new URL(process.env.SITE_URL || 'https://tradebonsai.vercel.app');
 if (
   !['http:', 'https:'].includes(site.protocol) ||
   site.username ||

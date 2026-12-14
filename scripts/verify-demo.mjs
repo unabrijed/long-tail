@@ -3,15 +3,22 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { backtest, candlesAt, defaultMarket, demoHistory, template } from '../packages/core/src/index.js';
 
-const api = (process.argv[2] || 'https://tailsmith.vercel.app/api').replace(/\/$/, '');
+const api = (process.argv[2] || 'https://tradebonsai.vercel.app/api').replace(/\/$/, '');
+// A CLI request without Origin can succeed while the browser demo is blocked.
+// Only the bundled /api deployment shares its origin with Studio.
+const endpoint = new URL(api);
+const browserHeaders = endpoint.pathname === '/api' ? { origin: endpoint.origin } : {};
 let id = 0;
 async function rpc(method, params, notification = false) {
   const response = await fetch(api + '/mcp/demo', {
     method: 'POST',
-    headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' },
+    headers: { ...browserHeaders, 'content-type': 'application/json', accept: 'application/json, text/event-stream' },
     body: JSON.stringify({ jsonrpc: '2.0', id: notification ? undefined : ++id, method, params }),
     signal: AbortSignal.timeout(60000),
   });
+  if (response.status === 403 && browserHeaders.origin) {
+    throw Error(`${method} blocked for ${endpoint.origin}. Check WEB_ORIGIN on the deployed API.`);
+  }
   assert.ok(response.ok, method + ' failed with HTTP ' + response.status);
   if (notification) return;
   const { result, error } = await response.json();

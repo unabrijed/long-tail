@@ -1,6 +1,6 @@
 # Releasing Bonsai
 
-The default branch `sacred` serves [the public app](https://tailsmith.vercel.app). A push to the feature branch leaves that release in place. Test the candidate against its own database and worker. Keep production credentials out of preview builds.
+The default branch `sacred` serves [the public app](https://tradebonsai.vercel.app). A push to the feature branch leaves that release in place. Test the candidate against its own database and worker. Keep production credentials out of preview builds.
 
 ## Before deployment
 
