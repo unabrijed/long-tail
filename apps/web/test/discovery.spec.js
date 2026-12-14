@@ -135,6 +135,22 @@ test('the LLM index links to public answers, Markdown and interactive tools', as
   }
 });
 
+test('the public agent file describes the fixed demo in every casing', async ({ request }) => {
+  const markdown = await readMarkdown(request, '/agents.md', '/agents');
+  for (const alias of ['/Agents.md', '/AGENTS.md']) {
+    expect(await readMarkdown(request, alias, '/agents')).toBe(markdown);
+  }
+  expect(markdown).toContain(absolute('/api/mcp/demo'));
+  expect(markdown).toContain('context.inputSha256');
+  expect(markdown).not.toMatch(/TEST_DATABASE_URL|BONSAI_AGENT_TOKEN|Bearer /);
+  const calls = markdown.split('\n').filter((line) => line.startsWith('{')).map((line) => JSON.parse(line));
+  expect(calls).toEqual([
+    { name: 'get_context', arguments: {} },
+    { name: 'backtest_strategy', arguments: { timeframe: '5m' } },
+    { name: 'backtest_strategy', arguments: { timeframe: '15m' } },
+  ]);
+});
+
 test('robots and the sitemap reference only the public site', async ({ page, request }) => {
   const robots = await request.get('/robots.txt');
   expect(robots.status()).toBe(200);

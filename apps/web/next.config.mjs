@@ -1,5 +1,9 @@
 export default {
   env: { NEXT_PUBLIC_SAME_ORIGIN: process.env.VERCEL || process.env.VERCEL_ENV ? '1' : '0' },
+  async rewrites() {
+    // Custom routes match case-insensitively. Serve Agents.md and AGENTS.md from the public guide.
+    return { afterFiles: [{ source: '/AGENTS.md', destination: '/agents.md' }] };
+  },
   async headers() {
     return [
       {
