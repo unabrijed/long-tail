@@ -1,6 +1,9 @@
 import { apiBase } from './api-url';
 import { defaultMarket, demoHistory } from '@tailsmith/core';
 
+export const demoPrompt =
+  'Use bonsai_demo to check the scope, then backtest 5m and 15m. Verify the candle hashes match. Which interval had less drawdown, and what did it cost in net P&L? Explain the last simulated fill, include fees and cite the pool and UTC dates.';
+
 // Stateless Streamable HTTP. Only private /mcp requests may carry a credential.
 async function connect({ token, signal }) {
   let next = 1;

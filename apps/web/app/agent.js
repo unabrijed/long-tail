@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useSession } from './session';
 import { ArrowLeft, Check, Copy, Plug, ShieldCheck, KeyRound, RefreshCw } from 'lucide-react';
 import { apiBase } from './api-url';
-import { testConnection } from './mcp';
+import { demoPrompt, testConnection } from './mcp';
 import { Demo } from './agent-demo';
 import './agent.css';
 import { KeyInput, useApi, StudioChoices, readStrategy } from './workspace';
@@ -123,9 +123,6 @@ function describe(target) {
     .filter(Boolean)
     .join(' · ');
 }
-
-const demoPrompt =
-  'Use bonsai_demo to check the scope, then backtest 5m and 15m. Verify the candle hashes match. Which interval had less drawdown, and what did it cost in net P&L? Explain the last simulated fill, include fees and cite the pool and UTC dates.';
 
 export function AgentConsole({ workspace: privateView, switchMode, ...props }) {
   const { account } = useSession();
