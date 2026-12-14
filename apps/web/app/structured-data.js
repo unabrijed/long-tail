@@ -33,11 +33,11 @@ export function StructuredData({ page, questions }) {
     isPartOf: { '@id': website['@id'] },
     about: { '@id': application['@id'] },
     mainEntity: questions
-      ? questions.map(({ id, question, answer }) => ({
+      ? questions.map(({ id, question, answer, code }) => ({
           '@type': 'Question',
           url: absolute(page.path + '#' + id),
           name: question,
-          acceptedAnswer: { '@type': 'Answer', text: Array.isArray(answer) ? answer.join(' ') : answer },
+          acceptedAnswer: { '@type': 'Answer', text: [answer, code].flat().filter(Boolean).join(' ') },
         }))
       : { '@id': application['@id'] },
   };

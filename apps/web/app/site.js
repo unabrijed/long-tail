@@ -29,6 +29,7 @@ export const studio = {
 export const guide = {
   path: '/guide',
   markdown: '/llms-full.txt',
+  heading: 'Solana backtesting guide',
   title: 'Solana Backtesting, Paper Trading & Swap Guide | Bonsai',
   description:
     'Run a SOL/USDC backtest, check fees and drawdown, and compare paper trading results. Learn how simulated copies and wallet-approved Jupiter swaps work.',

@@ -101,6 +101,24 @@
 .body section:target h2 {
   color: var(--accent);
 }
+.body section a {
+  color: var(--accent);
+  width: fit-content;
+  margin-top: 12px;
+  min-height: 36px;
+}
+.body pre {
+  margin: 16px 0 0;
+  padding: 16px;
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  color: var(--accent);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  line-height: 1.6;
+}
 .body ol {
   margin: 0;
   padding-left: 24px;
@@ -119,13 +137,15 @@
   padding: 12px 0;
   border-top: 1px solid var(--edge);
   font-size: 14px;
+  flex-wrap: wrap;
 }
 .body footer a {
   min-height: 42px;
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .body nav a:hover {
+  .body nav a:hover,
+  .body section a:hover {
     color: var(--accent);
   }
   .open:hover {
@@ -170,7 +190,6 @@
   }
   .body footer {
     flex-direction: row;
-    flex-wrap: wrap;
   }
 }
 
