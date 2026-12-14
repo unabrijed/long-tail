@@ -5,6 +5,10 @@ const absolute = (path) => new URL(path, origin).href;
 const preview =
   process.env.BONSAI_REVIEW_BUILD === '1' ||
   Boolean(process.env.VERCEL_ENV && process.env.VERCEL_ENV !== 'production');
+const guides = [
+  ['/guide', '/llms-full.txt', 'Fees and fills', '#fills'],
+  ['/agents', '/agents.md', 'Check the data', '#verify'],
+];
 
 // Crawlers should get complete HTML without hydrating React or calling the market API.
 test.use({ javaScriptEnabled: false, userAgent: 'Twitterbot/1.0' });
@@ -74,42 +78,61 @@ for (const [path, image] of [
   });
 }
 
-test('the guide, answer markup and Markdown agree without JavaScript', async ({ page, request }) => {
-  await page.goto('/guide');
-  const index = await request.get('/llms.txt');
-  const full = await request.get('/llms-full.txt');
-  expect(full.headers().link).toBe('<' + absolute('/guide') + '>; rel="canonical"');
-  for (const res of [index, full]) {
-    expect(res.status()).toBe(200);
-    expect(res.headers()['content-type']).toContain('text/markdown');
-    expect(res.headers()['x-robots-tag']).toBe('noindex');
-    expect(await res.text()).toMatch(/^# Bonsai/);
+async function readMarkdown(request, path, canonical) {
+  const response = await request.get(path);
+  expect(response.status()).toBe(200);
+  expect(response.headers()['content-type']).toContain('text/markdown');
+  expect(response.headers()['x-robots-tag']).toBe('noindex');
+  if (canonical) expect(response.headers().link).toBe('<' + absolute(canonical) + '>; rel="canonical"');
+  const text = await response.text();
+  expect(text).toMatch(/^# Bonsai/);
+  return text;
+}
+
+for (const [path, file, topic, fragment] of guides) {
+  test(path + ' answers, markup and Markdown agree without JavaScript', async ({ page, request }) => {
+    await page.goto(path);
+    await expect(page.locator('link[type="text/markdown"][rel="alternate"]')).toHaveAttribute(
+      'href',
+      absolute(file),
+    );
+    const markdown = await readMarkdown(request, file, path);
+    const schema = JSON.parse(await page.locator('script[type="application/ld+json"]').textContent());
+    const faq = schema['@graph'].find((item) => item['@type'] === 'FAQPage');
+    expect(faq.encoding.contentUrl).toBe(absolute(file));
+    expect(faq.breadcrumb.itemListElement.map(({ item }) => item)).toEqual([absolute('/'), absolute(path)]);
+    expect(faq.mainEntity.length).toBeGreaterThan(0);
+    await expect(page.locator('article section')).toHaveCount(faq.mainEntity.length);
+    for (const { url, name, acceptedAnswer } of faq.mainEntity) {
+      const section = page.locator(new URL(url).hash);
+      await expect(section.locator('h2')).toHaveText(name);
+      const answer = await section.locator('p, li, pre').allTextContents();
+      expect(answer.join(' ')).toBe(acceptedAnswer.text);
+      expect(markdown).toContain('## ' + name + '\n\n');
+      expect(markdown).toContain('[Source](' + url + ')');
+      for (const line of answer) expect(markdown).toContain(line);
+    }
+    for (const width of [320, 390, 768, 1024, 1440]) {
+      await page.setViewportSize({ width, height: 812 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    }
+    await page.getByRole('link', { name: topic }).click();
+    await expect(page.locator(fragment + ' h2')).toBeInViewport();
+  });
+}
+
+test('the LLM index links to public answers, Markdown and interactive tools', async ({ page, request }) => {
+  const index = await readMarkdown(request, '/llms.txt');
+  const urls = [...index.matchAll(/^- \[.+?\]\((.+?)\)/gm)].map((match) => new URL(match[1]));
+  const paths = ['/', '/agents', '/agents.md', '/guide', '/llms-full.txt'];
+  expect(new Set(urls.map((url) => url.pathname))).toEqual(new Set(paths));
+  for (const url of urls) expect(url.origin).toBe(origin.origin);
+  for (const [path] of guides) {
+    await page.goto(path);
+    for (const { hash } of urls.filter((url) => url.pathname === path && url.hash)) {
+      await expect(page.locator(hash + ' h2')).toBeVisible();
+    }
   }
-  for (const path of ['/', '/guide', '/llms-full.txt']) {
-    expect(await index.text()).toContain('](' + absolute(path) + ')');
-  }
-  await expect(page.locator('link[type="text/markdown"][rel="alternate"]')).toHaveAttribute(
-    'href',
-    absolute('/llms-full.txt'),
-  );
-  const markdown = await full.text();
-  const schema = JSON.parse(await page.locator('script[type="application/ld+json"]').textContent());
-  const questions = schema['@graph'].find((item) => item['@type'] === 'FAQPage').mainEntity;
-  expect(questions.length).toBeGreaterThan(0);
-  for (const { url, name, acceptedAnswer } of questions) {
-    const section = page.locator(new URL(url).hash);
-    await expect(section.locator('h2')).toHaveText(name);
-    const answer = await section.locator('p, li').allTextContents();
-    expect(answer.join(' ')).toBe(acceptedAnswer.text);
-    expect(markdown).toContain('## ' + name + '\n\n');
-    for (const line of answer) expect(markdown).toContain(line);
-  }
-  for (const width of [320, 390, 768, 1024, 1440]) {
-    await page.setViewportSize({ width, height: 812 });
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
-  }
-  await page.getByRole('link', { name: 'Fees and fills' }).click();
-  await expect(page.locator('#fills h2')).toBeInViewport();
 });
 
 test('robots and the sitemap reference only the public site', async ({ page, request }) => {
