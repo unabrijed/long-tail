@@ -1,6 +1,6 @@
 // The public guide, its structured answers and the Markdown edition share this copy.
 export const introduction =
-  'Bonsai tests Solana strategies on CoinGecko candles. Explore trader profiles, copy simulated trades or connect Claude Code or Codex to the public MCP demo. Real swaps use Jupiter and require your approval in a connected wallet every time.';
+  'Bonsai is a Solana strategy studio for testing trading rules on CoinGecko pool data. Backtests replay past prices. Paper bots and copies simulate trades as new prices arrive. You can check the results in Studio or use Claude Code or Codex to compare two runs.';
 
 export const questions = [
   {
@@ -12,6 +12,13 @@ export const questions = [
       'Ask the agent to compare RSI recovery over December 1–7, 2026 UTC on the Orca SOL/USDC pool. Both runs use the same CoinGecko five-minute candles. The 15-minute run combines each group of three.',
       'Select Run comparison to call the same tools in your browser. Check the drawdown, net P&L and source hash. Select 5m or 15m to inspect that run in Studio. The browser shows the calculations and your AI client supplies the interpretation.',
     ],
+  },
+  {
+    id: 'funds',
+    topic: 'Wallet access',
+    question: 'Can an AI agent or a paper bot spend my Solana tokens?',
+    answer:
+      'No. Backtests, paper bots and automatic copies use virtual balances. The public agent demo can only read its settings and run historical simulations. A real Jupiter swap uses a separate screen and requires your approval in a connected wallet every time.',
   },
   {
     id: 'start',

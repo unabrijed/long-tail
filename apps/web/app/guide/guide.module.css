@@ -174,7 +174,7 @@
   }
 }
 
-@media (max-height: 410px) {
+@media (max-height: 690px) {
   .body nav {
     position: static;
   }
