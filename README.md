@@ -64,6 +64,8 @@ yarn install --frozen-lockfile
 test -f .env || cp .env.example .env
 ```
 
+See [AGENTS.md](AGENTS.md) for a map of the codebase, test commands and the boundaries between simulations and real swaps.
+
 Set `COINGECKO_API_KEY` in the root `.env` to a server-side key with access to the Pro onchain endpoints.
 
 To enable email onboarding and swaps, set the public `PRIVY_APP_ID` in the API environment. Leave `PRIVY_APP_SECRET` blank. Keep email login enabled in the [Privy dashboard](https://dashboard.privy.io) and allow your exact application origins. Privy handles email codes. The app requests an [embedded Solana wallet on login](https://docs.privy.io/basics/react/advanced/automatic-wallet-creation). External Wallet Standard sign-in also works without Privy. See [release checks](docs/release.md) for setup and validation.
