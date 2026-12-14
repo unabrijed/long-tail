@@ -190,7 +190,7 @@ td:first-child,th:first-child{text-align:left}
 footer{padding:10px 6px;flex-wrap:wrap}
 footer a:hover,.detailsDialog a{color:var(--accent)}
 .content{max-width:1040px;margin:10px auto;min-height:calc(100svh - 170px)}
-.content>.panel:not(.picker),.dialogBody{padding:22px}
+.content>.panel:not(.picker,.accountWelcome),.dialogBody{padding:22px}
 .content>.panel:not(.picker) .panelHead,.dialogBody .panelHead{padding:0 0 12px;height:auto;margin-bottom:14px}
 .content .panel>label,.content .panel>h2,.panelFoot{margin:18px 0 10px}
 .botRow,details{border-bottom:1px solid var(--edge);padding:14px 0}
@@ -291,8 +291,8 @@ body:has(dialog[open]){overflow:hidden}
  .tabs button{font-size:12px;gap:4px}
  .model{padding:10px 14px;font-size:11px}
  footer{flex-direction:column}
- .picker,.content>.panel:not(.picker){padding:0 12px 12px}
- .content>.panel:not(.picker){padding-top:14px}
+ .picker{padding:0 12px 12px}
+ .content>.panel:not(.picker,.accountWelcome){padding:14px 12px 12px}
  .marketChoice,.labels{grid-template-columns:minmax(0,1fr) 25%;font-size:12px;padding:11px 2px;gap:6px}
  .marketChoice>span:nth-child(3),.labels span:nth-child(3),.marketChoice>.lucide{display:none}
  .marketChoice .identity{gap:7px}

@@ -220,20 +220,24 @@
   padding: 8px;
 }
 .accountWelcome {
-  padding: clamp(24px, 6vw, 72px);
+  padding: clamp(24px, 5vw, 54px);
   margin: 5vh auto 0;
   max-width: 900px;
   background:
-    linear-gradient(90deg, #191c1a 35%, #191c1a66 95%),
-    url('/ridge.svg') right bottom/auto 80% no-repeat,
+    linear-gradient(90deg, var(--panel) 48%, transparent 83%),
+    url('/ridge.svg') right -85px bottom/auto 57% no-repeat,
     var(--panel);
 }
 .accountWelcome p {
-  max-width: 54ch;
+  max-width: min(53%, 50ch);
 }
 .accountWelcome .actions {
   margin-top: 24px;
-  gap: 15px;
+  gap: 10px;
+  align-items: stretch;
+}
+.accountWelcome .actions .outline {
+  padding-inline: 16px;
 }
 .accountWelcome .textLink {
   margin-top: 10px;
@@ -277,9 +281,18 @@
 .workspaceHeading {
   padding: 10px 0 22px;
   border-bottom: 1px solid var(--edge);
-  background:
-    linear-gradient(90deg, var(--bg) 28%, #0e100f66 58%, var(--bg) 82%),
-    url('/ridge.svg') 65% bottom/auto 100% no-repeat;
+}
+@media (min-width: 901px) {
+  .communityPage .workspaceHeading {
+    background:
+      linear-gradient(90deg, var(--bg) 50%, transparent 63%, transparent 73%, var(--bg) 82%),
+      url('/ridge.svg') 64% bottom/50% auto no-repeat;
+  }
+  .portfolioPage .workspaceHeading {
+    background:
+      linear-gradient(90deg, var(--bg) 28%, transparent 52%, transparent 64%, var(--bg) 73%),
+      url('/ridge.svg') 46% bottom/50% auto no-repeat;
+  }
 }
 .workspaceHeading button,
 .sectionTitle button {
@@ -761,7 +774,6 @@
   .workspaceHeading {
     gap: 14px;
     padding: 6px 0 14px;
-    background-position: right center;
   }
   .workspaceHeading p,
   .accountWelcome p {
@@ -824,11 +836,12 @@
     max-width: 100%;
   }
   .accountWelcome {
-    background-size:
-      cover,
-      auto 50%,
-      auto;
+    padding-bottom: clamp(106px, 28vw, 160px);
+    background: var(--panel) url('/ridge.svg') 82% bottom / auto clamp(90px, 26vw, 145px) no-repeat;
     margin-top: 15px;
+  }
+  .accountWelcome p {
+    max-width: none;
   }
 }
 @media (max-width: 385px) {
