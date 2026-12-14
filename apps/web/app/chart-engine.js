@@ -50,12 +50,18 @@ function priceScale(close) {
 export function createPlot(host, { inspect, select, layout }) {
   const styles = getComputedStyle(host);
   const color = (name) => styles.getPropertyValue('--' + name).trim();
-  const up = color('green'),
-    down = color('red'),
+  const up = color('candle-up'),
+    down = color('candle-down'),
+    volumeUp = color('volume-up'),
+    volumeDown = color('volume-down'),
     accent = color('accent');
   const edge = color('edge');
   const grid = { color: color('grid-line'), style: LineStyle.Solid };
-  const hair = { color: '#8f9c92', style: LineStyle.Dashed, labelBackgroundColor: '#435048' };
+  const hair = {
+    color: color('crosshair'),
+    style: LineStyle.Dashed,
+    labelBackgroundColor: color('secondary'),
+  };
   const chart = createChart(host, {
     autoSize: true,
     layout: {
@@ -130,8 +136,8 @@ export function createPlot(host, { inspect, select, layout }) {
     {
       ...quiet,
       lineColor: accent,
-      topColor: '#78d69b42',
-      bottomColor: '#78d69b03',
+      topColor: color('equity-top'),
+      bottomColor: color('equity-bottom'),
       lineWidth: 2,
       priceFormat: { type: 'custom', minMove: 0.01, formatter: (value) => dollars.format(value) },
       autoscaleInfoProvider: (original) => {
@@ -148,7 +154,7 @@ export function createPlot(host, { inspect, select, layout }) {
   [62, 18, 20].forEach((weight, i) => panes[i].setStretchFactor(weight));
   const markers = [candles, line].map((series) => createSeriesMarkers(series, [], { autoScale: false }));
   const guide = {
-    color: '#77877b99',
+    color: color('guide-line'),
     lineStyle: LineStyle.Dashed,
     lineWidth: 1,
     axisLabelVisible: false,
@@ -297,7 +303,13 @@ export function createPlot(host, { inspect, select, layout }) {
       for (const series of [candles, line, emaFast, emaSlow]) series.applyOptions({ priceFormat });
       candles.setData(data.candles);
       line.setData(data.line);
-      volume.setData(data.volume);
+      volume.setData(
+        bars.map(([time, open, , , close, value]) => ({
+          time,
+          value,
+          color: close >= open ? volumeUp : volumeDown,
+        })),
+      );
       emaFast.setData(data.emaFast);
       emaSlow.setData(data.emaSlow);
       rsi.setData(data.rsi);

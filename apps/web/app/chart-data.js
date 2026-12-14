@@ -30,14 +30,13 @@ export function strategyIndicators(strategy) {
 }
 
 export function chartData(bars) {
-  const data = { candles: [], line: [], volume: [], emaFast: [], emaSlow: [], rsi: [] };
+  const data = { candles: [], line: [], emaFast: [], emaSlow: [], rsi: [] };
   const index = new Map();
   const step = makeIndicators();
-  for (const [time, open, high, low, close, volume] of bars) {
+  for (const [time, open, high, low, close] of bars) {
     index.set(time, data.candles.length);
     data.candles.push({ time, open, high, low, close });
     data.line.push({ time, value: close });
-    data.volume.push({ time, value: volume, color: close >= open ? '#3bd3a161' : '#ff798061' });
     const values = step(close);
     for (const key of ['emaFast', 'emaSlow', 'rsi']) {
       const value = values[key];

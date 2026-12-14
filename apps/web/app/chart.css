@@ -1,8 +1,16 @@
 .chart {
-  --grid-line: #262c28;
-  --ema-fast: #ebbc75;
-  --ema-slow: #89c3f3;
-  --rsi: #b5a6f8;
+  --grid-line: #edf0f3;
+  --crosshair: #82909f;
+  --guide-line: #b2bdc9;
+  --candle-up: #078164;
+  --candle-down: #cd394e;
+  --volume-up: #0781644d;
+  --volume-down: #cd394e4d;
+  --equity-top: #0d96792e;
+  --equity-bottom: #0d967902;
+  --ema-fast: #995907;
+  --ema-slow: #2862b4;
+  --rsi: #7153bf;
   display: flex;
   flex-direction: column;
   min-height: clamp(568px, 67svh, 860px);
