@@ -39,7 +39,7 @@ body:has(.expandedChart) {overflow:hidden}
   font-size:12px;
   white-space:nowrap;
 }
-.toolbar button[aria-pressed=true],.periods [aria-pressed=true],.indicatorMenu [aria-expanded=true] {
+.toolbar button[aria-pressed=true],.periods button[aria-pressed=true],.indicatorMenu [aria-expanded=true] {
   background:var(--soft);color:var(--accent);
 }
 @container (min-width: 511px) {
@@ -53,10 +53,10 @@ body:has(.expandedChart) {overflow:hidden}
   position:absolute;
   left:0;
   top:calc(100% + 6px);
-  background:#202622;
-  border:1px solid var(--outline);
+  background:var(--panel);
+  border:1px solid var(--edge);
   border-radius:10px;
-  box-shadow:0 10px 30px #05090666;
+  box-shadow:var(--popover);
   padding:5px;
   min-width:194px;
 }
@@ -81,14 +81,15 @@ body:has(.expandedChart) {overflow:hidden}
 .priceLegend,.barValues {display:flex;align-items:center;gap:4px 12px;flex-wrap:wrap}
 .priceLegend {
   margin:4px 17px 8px;
-  font-size:11px;
+  font-size:11.5px;
   color:var(--muted);
   line-height:17px;
   white-space:nowrap;
 }
-.priceLegend b,.priceLegend strong {font-weight:500}
-.priceLegend.positive b {color:var(--green)}
-.priceLegend.negative b {color:var(--red)}
+.priceLegend b,.priceLegend strong {font-weight:550}
+.priceLegend .barValues b {color:var(--secondary)}
+.priceLegend.positive > b {color:var(--green)}
+.priceLegend.negative > b {color:var(--red)}
 .priceLegend strong {color:var(--text)}
 .plotFrame {position:relative;flex:1;margin:0 6px 0 12px;min-height:0}
 .plotHost,.loadingCanvas {position:absolute;inset:0}
@@ -98,7 +99,7 @@ body:has(.expandedChart) {overflow:hidden}
 .paneCaption {
   position:absolute;left:0;pointer-events:none;z-index:3;
   font-size:11px;padding:4px 7px;border-radius:4px;
-  font-weight:550;background:#191c1acc;letter-spacing:0;
+  font-weight:580;background:#ffffffeb;letter-spacing:0;
 }
 .paneCaption span {color:var(--muted);font-weight:450;margin-right:6px}
 .paneCaption small {font-size:10px;margin-left:10px;font-weight:450}
@@ -106,7 +107,7 @@ body:has(.expandedChart) {overflow:hidden}
 .tradeCard {
   position:absolute;left:20px;top:52px;z-index:4;pointer-events:none;
   min-width:186px;border-radius:9px;padding:10px 12px;
-  background:#1f2521f7;border:1px solid var(--outline);box-shadow:0 6px 24px #0003;
+  background:var(--panel);border:1px solid var(--edge);box-shadow:var(--popover);
   font-size:12px;line-height:1.7;
 }
 .tradeCard.pinned {pointer-events:auto}
@@ -132,7 +133,7 @@ body:has(.expandedChart) {overflow:hidden}
 .chartProgress {gap:16px}
 .chartProgress progress {accent-color:var(--accent);flex:1;min-width:20px;height:6px}
 .chartProgress button {margin-left:auto}
-.rangeDialog {width:386px;background:var(--panel);border:1px solid var(--outline)}
+.rangeDialog {width:386px;background:var(--panel);border:1px solid var(--edge)}
 .rangeDialog form {display:grid;gap:14px;padding:18px}
 .rangeDialog .row button {padding:6px}
 .rangeDialog .switch button {flex:1;height:32px}
@@ -141,7 +142,7 @@ body:has(.expandedChart) {overflow:hidden}
 .dateFields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .dateFields input {min-width:0;padding:0 7px}
 .fills tr {cursor:pointer}
-.fills th {position:sticky;top:0;background:var(--panel);cursor:default}
+.fills th {position:sticky;top:0;background:var(--field);cursor:default}
 .fills td button {font-weight:450;padding:2px 0;gap:6px;color:var(--text)}
 .fills td button .lucide {width:14px;height:14px;color:var(--muted)}
 .fills td:nth-child(2) {text-transform:capitalize}
@@ -153,7 +154,7 @@ body:has(.expandedChart) {overflow:hidden}
 .fillPages button {padding:8px}
 .fillPages .lucide {height:16px;width:16px}
 @media (hover:hover) and (pointer:fine) {
-  .indicatorOptions button:hover:enabled,.periods button:hover:enabled,.fills tr:hover td {background:var(--surface)}
+  .indicatorOptions button:hover:enabled,.fills tr:hover td {background:var(--surface)}
   .fills tr:hover button,.fills tr:hover button .lucide {color:var(--accent)}
 }
 @container (max-width: 785px) {
