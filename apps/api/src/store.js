@@ -42,6 +42,22 @@ export async function migrate() {
    id uuid PRIMARY KEY, handle text UNIQUE NOT NULL, display_name text NOT NULL,
    bio text NOT NULL DEFAULT '', password_hash text NOT NULL, created_at timestamptz NOT NULL DEFAULT now()
  );
+ ALTER TABLE accounts ADD COLUMN IF NOT EXISTS backup_hash text;
+ ALTER TABLE accounts ADD COLUMN IF NOT EXISTS wallet_address text;
+ ALTER TABLE accounts ALTER COLUMN password_hash DROP NOT NULL;
+ DO $$ BEGIN
+   IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid='accounts'::regclass AND conname='account_access') THEN
+     ALTER TABLE accounts ADD CONSTRAINT account_access CHECK (password_hash IS NOT NULL OR wallet_address IS NOT NULL);
+   END IF;
+ END $$;
+ CREATE UNIQUE INDEX IF NOT EXISTS account_wallet ON accounts(wallet_address) WHERE wallet_address IS NOT NULL;
+ CREATE TABLE IF NOT EXISTS wallet_challenges (
+   nonce text PRIMARY KEY, address text NOT NULL, origin text NOT NULL,
+   action text NOT NULL CHECK (action IN ('login','signup','link','backup')),
+   account_id uuid REFERENCES accounts(id) ON DELETE CASCADE,
+   handle text, message text NOT NULL, expires_at timestamptz NOT NULL
+ );
+ CREATE INDEX IF NOT EXISTS wallet_expiry ON wallet_challenges(expires_at);
  CREATE TABLE IF NOT EXISTS sessions (
    hash text PRIMARY KEY, account_id uuid NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
    expires_at timestamptz NOT NULL
@@ -68,6 +84,24 @@ export async function migrate() {
  CREATE TABLE IF NOT EXISTS benchmark_inputs (
    pool text NOT NULL, history text NOT NULL, input_hash text NOT NULL, PRIMARY KEY(pool,history)
  );
+ CREATE TABLE IF NOT EXISTS trader_follows (
+   follower uuid NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+   trader uuid NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+   created_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY(follower,trader), CHECK (follower<>trader)
+ );
+ CREATE TABLE IF NOT EXISTS live_runs (
+   id uuid PRIMARY KEY, strategy_id uuid UNIQUE NOT NULL REFERENCES saved_strategies(id) ON DELETE CASCADE,
+   started_at timestamptz NOT NULL DEFAULT now(), heartbeat timestamptz, error boolean NOT NULL DEFAULT false,
+   as_of bigint, state jsonb NOT NULL, summary jsonb NOT NULL DEFAULT '{}'
+ );
+ CREATE INDEX IF NOT EXISTS live_due ON live_runs(heartbeat NULLS FIRST,started_at);
+ CREATE TABLE IF NOT EXISTS paper_copies (
+   id uuid PRIMARY KEY, account_id uuid NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+   run_id uuid REFERENCES live_runs(id) ON DELETE SET NULL, source jsonb NOT NULL,
+   started_at timestamptz NOT NULL DEFAULT now(), stopped_at timestamptz,
+   state jsonb NOT NULL, UNIQUE(account_id,run_id)
+ );
+ CREATE INDEX IF NOT EXISTS active_copies ON paper_copies(run_id) WHERE run_id IS NOT NULL;
  `);
 }
 export async function transaction(work) {

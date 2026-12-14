@@ -1,9 +1,11 @@
 import { historyWindow } from '@tailsmith/core';
 import { createHash } from 'node:crypto';
+import bs58 from 'bs58';
 
 const inflight = new Map();
 const candleCache = new Map();
 const poolCache = new Map();
+const pairCache = new Map();
 
 export const validAddress = (value) =>
   typeof value === 'string' && /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(value);
@@ -18,6 +20,7 @@ async function marketData(path, cache, transform, ttl = 30000) {
   const job = (async () => {
     const response = await fetch('https://pro-api.coingecko.com/api/v3/onchain/' + path, {
       headers: { 'x-cg-pro-api-key': key },
+      redirect: 'error',
       signal: AbortSignal.timeout(15000),
     });
     if (!response.ok) throw new Error('CoinGecko unavailable (' + response.status + ')');
@@ -41,6 +44,52 @@ async function marketData(path, cache, transform, ttl = 30000) {
   } finally {
     inflight.delete(path);
   }
+}
+
+// Pool names and search matches can be ambiguous. Only use the actual base and
+// quote relationships returned by CoinGecko for this exact Solana pool.
+export async function swapPair(pool) {
+  if (!validAddress(pool) || bs58.decode(pool).length !== 32)
+    throw Object.assign(Error('Choose a valid Solana pool.'), { statusCode: 400 });
+  const path = 'networks/solana/pools/' + pool + '?include=base_token,quote_token';
+  const pair = await marketData(
+    path,
+    pairCache,
+    ({ data, included }) => {
+      if (data?.id !== 'solana_' + pool || data.attributes?.address !== pool || !Array.isArray(included))
+        return null;
+      function token(side) {
+        const ref = data.relationships?.[side + '_token']?.data;
+        if (ref?.type !== 'token') return null;
+        const items = included.filter((item) => item.type === 'token' && item.id === ref.id);
+        if (items.length !== 1) return null;
+        const { address: mint, decimals, symbol } = items[0].attributes || {};
+        if (
+          !validAddress(mint) ||
+          bs58.decode(mint).length !== 32 ||
+          ref.id !== 'solana_' + mint ||
+          !Number.isInteger(decimals) ||
+          decimals < 0 ||
+          decimals > 18
+        )
+          return null;
+        const label =
+          typeof symbol === 'string' && /^[a-zA-Z0-9$._-]{1,24}$/.test(symbol)
+            ? symbol
+            : mint.slice(0, 5) + '…' + mint.slice(-5);
+        return { mint, decimals, symbol: label };
+      }
+      const base = token('base'),
+        quote = token('quote');
+      return base && quote && base.mint !== quote.mint ? { pool, base, quote } : null;
+    },
+    300000,
+  );
+  if (!pair)
+    throw Object.assign(Error('CoinGecko could not confirm both token mints for this pool.'), {
+      statusCode: 422,
+    });
+  return pair;
 }
 
 function validCandle(row) {
@@ -99,7 +148,16 @@ export async function candlesFor(pool, history = 'recent', { onProgress, signal 
   const candles = [...rows.values()].sort((a, b) => a[0] - b[0]);
   const partial = from !== null && candles.length < (to - from) / 300;
   const inputSha256 = createHash('sha256').update(JSON.stringify(candles)).digest('hex');
-  return { candles, pool, history, partial, inputSha256, timeframe: '5m', source: 'CoinGecko API', fetchedAt };
+  return {
+    candles,
+    pool,
+    history,
+    partial,
+    inputSha256,
+    timeframe: '5m',
+    source: 'CoinGecko API',
+    fetchedAt,
+  };
 }
 
 function usd(value) {

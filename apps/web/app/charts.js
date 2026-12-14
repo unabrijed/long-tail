@@ -17,6 +17,7 @@ import {
   ChartSpline,
   ArrowRight,
   Activity,
+  ArrowLeftRight,
 } from 'lucide-react';
 import { periods } from '@tailsmith/core';
 import { MarketInfo, TokenIcon, price, amount } from './pool-picker';
@@ -36,6 +37,7 @@ const usd = (n) => n.toLocaleString('en-US', { style: 'currency', currency: 'USD
 export function MarketChart({
   market,
   choose,
+  swap,
   reload,
   busy,
   interval,
@@ -148,6 +150,16 @@ export function MarketChart({
           </div>
         )}
         <MarketInfo market={market} />
+        {swap && !expanded && (
+          <button
+            className="openSwap outline"
+            disabled={busy || !last}
+            onClick={swap}
+            title="Swap real tokens on Solana"
+          >
+            <ArrowLeftRight /> Swap
+          </button>
+        )}
       </div>
       <div className="toolbar" role="group" aria-label="Chart tools">
         {Object.keys(periods).map((period) => (

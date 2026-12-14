@@ -21,6 +21,7 @@ import { Modal, useResource, useSession } from './session';
 import { ActionButton, Loading } from './loaders';
 import { historyLabel } from './history';
 import { MarketLabel, PoolLink, RuleSummary, Visibility, usd, percent, tone, utc } from './strategy-card';
+import { TrackButton, PaperCopies } from './social';
 
 function Welcome({ navigate }) {
   const { open } = useSession();
@@ -137,7 +138,7 @@ function Overview({ bots, navigate }) {
       )}
       <p className="finePrint">
         Positions use each bot’s last observed close. Marks can be stale while stopped or paused. Historical
-        backtests never change these balances.
+        backtests never change these balances. Paper copies have separate budgets under Copies.
       </p>
     </>
   );
@@ -187,14 +188,15 @@ function Manage({ entry, action, close, refresh }) {
       ) : action === 'remove' ? (
         <p>
           This permanently removes this strategy and its saved runs, including any public listing. Existing
-          bots, agent keys and other traders’ copies remain independent.
+          bots, agent keys and private clones remain independent.
         </p>
       ) : (
         <p>
-          Your strategy leaves public discovery and rankings. Existing copies remain in other traders’ private
+          Your strategy leaves public discovery and rankings. Existing clones remain in other traders’ private
           libraries.
         </p>
       )}
+      {action !== 'publish' && <p>Any live tracking stops. All paper copies freeze at their last mark.</p>}
       {error && <p role="alert">{error}</p>}
       <div className="actions">
         <ActionButton
@@ -256,9 +258,12 @@ function LibraryView({ entries, navigate, openStrategy, refresh }) {
             </div>
             <RuleSummary strategy={entry.strategy} />
             {entry.published_at && (
-              <a className="textLink" href={'#strategy/' + entry.id}>
-                View public strategy <ArrowRight />
-              </a>
+              <div className="actions trackActions">
+                <a className="textLink" href={'#strategy/' + entry.id}>
+                  View public strategy <ArrowRight />
+                </a>
+                <TrackButton entry={entry} refresh={refresh} />
+              </div>
             )}
             <div className="cardActions">
               <button className="outline" onClick={() => openStrategy(entry)}>
@@ -365,7 +370,11 @@ function History({ entries, runs, navigate, openStrategy }) {
 function Dashboard({ route, navigate, openStrategy }) {
   const { account, open } = useSession();
   const overview = route === '#portfolio';
-  const { data, error, loading, refresh } = useResource(overview ? '/v1/bots' : '/v1/library');
+  const copies = route === '#copies';
+  const { data, error, loading, refresh } = useResource(
+    overview ? '/v1/bots' : copies ? '/v1/copies' : '/v1/library',
+    copies || overview ? 30000 : 0,
+  );
   return (
     <div className="portfolioPage">
       <section className="workspaceHeading">
@@ -390,6 +399,7 @@ function Dashboard({ route, navigate, openStrategy }) {
             '#portfolio': 'Overview',
             '#library': 'Strategies',
             '#history': 'Backtests',
+            '#copies': 'Copies',
           }).map(([hash, label]) => (
             <button
               key={hash}
@@ -409,6 +419,8 @@ function Dashboard({ route, navigate, openStrategy }) {
       {data &&
         (overview ? (
           <Overview bots={data} navigate={navigate} />
+        ) : copies ? (
+          <PaperCopies copies={data} refresh={refresh} />
         ) : route === '#history' ? (
           <History
             entries={data.strategies}

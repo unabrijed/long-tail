@@ -14,7 +14,7 @@
     "build": "yarn workspace @tailsmith/web build",
     "preview:workspaces": "node scripts/preview-workspaces.mjs",
     "assets": "node scripts/build-site-assets.mjs",
-    "test": "node --test packages/core/src/*.test.js apps/api/src/*.test.js",
+    "test": "node --test packages/core/src/*.test.js apps/api/src/*.test.js apps/web/unit/*.test.js scripts/staging/*.test.mjs",
     "test:charts": "playwright test chart.spec.js",
     "test:web": "playwright test",
     "test:workspaces": "node scripts/test-workspaces.mjs",

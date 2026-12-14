@@ -7,9 +7,18 @@ import { randomUUID, randomBytes } from 'node:crypto';
 import { PassThrough } from 'node:stream';
 import { validate, historyWindow } from '@tailsmith/core';
 import { db, transaction } from './store.js';
-import { origins, registerAccounts, sessionIdentity, requireAccount, fail } from './accounts.js';
+import {
+  origins,
+  publicPrivyId,
+  registerAccounts,
+  sessionIdentity,
+  requireAccount,
+  fail,
+} from './accounts.js';
 import { registerLibrary } from './library.js';
-import { candlesFor, poolsFor, validAddress } from './market.js';
+import { registerRecovery, lockAccount } from './recovery.js';
+import { registerWallet } from './wallet.js';
+import { candlesFor, poolsFor, swapPair, validAddress } from './market.js';
 import { initialState } from './paper.js';
 import { identify, hash } from './auth.js';
 export const app = Fastify({
@@ -70,6 +79,8 @@ async function requireScope(req, reply, scope, { bearerOnly = false } = {}) {
   return true;
 }
 registerAccounts(app);
+registerRecovery(app);
+registerWallet(app);
 registerLibrary(app);
 const uuid = (s) =>
   typeof s === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s);
@@ -93,9 +104,15 @@ app.get('/health', async () => {
     capabilities: {
       historicalCandles: !!process.env.COINGECKO_API_KEY,
       paperBots: database === 'connected' && !!worker && Date.now() - new Date(worker).getTime() < 120000,
-      walletSwaps: false,
+      walletSwaps: database === 'connected' && !!publicPrivyId() && !!process.env.COINGECKO_API_KEY,
     },
   };
+});
+// Read-only market lookup. Signing and submitting a swap require the user's
+// browser and wallet. Agent credentials cannot access account wallet data.
+app.get('/v1/swap/market', { preHandler: requireAccount }, async (req) => {
+  if (!publicPrivyId()) fail(503, 'Wallet swaps are unavailable on this deployment.');
+  return swapPair(req.query.pool);
 });
 app.get('/v1/pools', async (req, reply) => {
   try {
@@ -277,6 +294,8 @@ app.post('/v1/tokens', async (req, reply) => {
   await transaction(async (client) => {
     const owner = req.identity.owner;
     await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [owner]);
+    // Serialize session-issued credentials with account recovery and revocation.
+    if (req.identity.account) await lockAccount(client, req);
     const { rows } = await client.query(
       'SELECT count(*) FROM agent_tokens WHERE owner=$1 AND revoked_at IS NULL',
       [owner],

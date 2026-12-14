@@ -11,14 +11,16 @@ import { setTimeout as wait } from 'node:timers/promises';
 import { parseEnv } from 'node:util';
 import pg from 'pg';
 import { defaultMarket, demoHistory, template } from '@tailsmith/core';
+import { reviewConfig, startGate } from './staging/gate.mjs';
 
 const { hostname: host, port: webPort, origin } = new URL('http://127.0.0.1:3148');
 const next = 'node_modules/next/dist/bin/next';
 const args = process.argv.slice(2);
-if (args.some((arg) => arg !== '--examples')) throw Error('Usage: yarn preview:workspaces [--examples]');
-const apiKey =
-  process.env.COINGECKO_API_KEY ||
-  (existsSync('.env') && parseEnv(readFileSync('.env', 'utf8')).COINGECKO_API_KEY);
+const staging = args.length === 1 && args[0] === '--staging' ? reviewConfig(process.env) : null;
+if (!staging && args.some((arg) => arg !== '--examples'))
+  throw Error('Usage: yarn preview:workspaces [--examples]');
+const values = !staging && existsSync('.env') ? parseEnv(readFileSync('.env', 'utf8')) : {};
+const apiKey = process.env.COINGECKO_API_KEY || values.COINGECKO_API_KEY;
 if (!apiKey) throw Error('Set COINGECKO_API_KEY in the shell or the root .env file.');
 
 // Do not pass other project secrets, PG* connection settings or deployment flags to children.
@@ -79,14 +81,17 @@ const env = {
   ...base,
   NODE_ENV: 'production',
   NEXT_TELEMETRY_DISABLED: '1',
-  WEB_ORIGIN: origin,
+  BONSAI_REVIEW_BUILD: staging ? '1' : '',
+  WEB_ORIGIN: staging?.origin || origin,
   NEXT_PUBLIC_API_URL: '/api',
   API_TOKEN: '',
   DATABASE_URL: '',
   DATABASE_SSL_CA: '',
   DATABASE_SSL_CA_FILE: '',
 };
-execFileSync(process.execPath, [next, 'build', 'apps/web'], { env, stdio: 'inherit' });
+if (!staging) execFileSync(process.execPath, [next, 'build', 'apps/web'], { env, stdio: 'inherit' });
+else if (process.env.BONSAI_REVIEW_BUILD !== '1' || !existsSync('apps/web/.next/BUILD_ID'))
+  throw Error('Build the private review image first.');
 
 const port = await freePort(0);
 const dir = mkdtempSync(join(tmpdir(), 'bonsai-preview-'));
@@ -147,6 +152,7 @@ try {
   );
   env.DATABASE_URL = 'postgresql://bonsai:' + password + '@' + host + ':' + port + '/postgres';
   env.COINGECKO_API_KEY = apiKey;
+  env.PRIVY_APP_ID = process.env.PRIVY_APP_ID || values.PRIVY_APP_ID || '';
   for (let attempt = 0; ; attempt++) {
     signal.throwIfAborted();
     const client = new pg.Client({
@@ -186,8 +192,14 @@ try {
     await example('Moss', { ...template, name: 'Measured entries', orderUsd: 50 }, '5m', signal);
     await example('Cedar', { ...template, name: 'Hourly reversals', orderUsd: 200 }, '1h', signal);
   }
-  console.log('\nOpen ' + origin + (args.includes('--examples') ? '/#leaderboard' : '/'));
-  console.log('Press Ctrl+C to stop and discard this preview database.\n');
+  if (staging) {
+    await startGate(staging, Number(webPort), signal);
+    console.log('Private review is ready. This instance shuts down in 45 minutes.');
+    setTimeout(() => controller.abort(), 45 * 60 * 1000).unref();
+  } else {
+    console.log('\nOpen ' + origin + (args.includes('--examples') ? '/#leaderboard' : '/'));
+    console.log('Press Ctrl+C to stop and discard this preview database.\n');
+  }
   signal.throwIfAborted();
   await once(signal, 'abort');
 } catch (error) {

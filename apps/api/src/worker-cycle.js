@@ -1,6 +1,7 @@
 import { db, lockedBot } from './store.js';
 import { candlesFor } from './market.js';
 import { paperTick } from './paper.js';
+import { dueLive, processLive } from './live-worker.js';
 
 async function processBot({ id, pool }, fetchBars, now) {
   // Network requests must not hold a row lock while a trader is pausing a bot.
@@ -47,15 +48,21 @@ export async function workerCycle({
   const { rows } = await db.query(
     "SELECT id,pool FROM bots WHERE status='running' ORDER BY heartbeat NULLS FIRST,created_at,id LIMIT 50",
   );
+  const live = await dueLive(now());
+  const tasks = [];
+  while (live.length || rows.length) {
+    if (rows.length) tasks.push([processBot, rows.shift()]);
+    if (live.length) tasks.push([processLive, live.shift()]);
+  }
   async function next() {
-    while (rows.length && !stopping()) {
-      const bot = rows.shift();
+    while (tasks.length && !stopping()) {
+      const [processOne, bot] = tasks.shift();
       try {
-        await processBot(bot, fetchBars, now);
+        await processOne(bot, fetchBars, now);
       } catch (e) {
         console.error('Bot cycle failed', bot.id, e.message);
       }
     }
   }
-  await Promise.all(Array.from({ length: Math.min(4, rows.length) }, next));
+  await Promise.all(Array.from({ length: Math.min(4, tasks.length) }, next));
 }

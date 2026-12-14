@@ -1,6 +1,8 @@
 'use client';
 import { createContext, Fragment, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { ArrowRight, CircleUserRound, KeyRound, LogOut, X } from 'lucide-react';
+import { ArrowRight, CircleUserRound, Wallet, LogOut, Mail, X } from 'lucide-react';
+import { WalletProvider, useWallet } from './wallet-connect';
+import { SecurityDialog } from './account-security';
 import { apiBase } from './api-url';
 import { ActionButton } from './loaders';
 import './accounts.css';
@@ -33,11 +35,12 @@ export function SessionProvider({ children }) {
   const serial = useRef(0);
   const channel = useRef(null);
   const handle = state.account?.handle;
-  const update = useCallback((account, available = true) => {
+  const update = useCallback((account, available = true, privyAppId) => {
     serial.current++;
     setState((prev) => ({
       account,
       available,
+      privyAppId: privyAppId === undefined ? prev.privyAppId : privyAppId,
       ready: true,
       epoch: prev.account && prev.account.handle !== account?.handle ? prev.epoch + 1 : prev.epoch,
     }));
@@ -46,7 +49,7 @@ export function SessionProvider({ children }) {
     const id = ++serial.current;
     try {
       const data = await request('/v1/account');
-      if (serial.current === id) update(data.account, data.available);
+      if (serial.current === id) update(data.account, data.available, data.privyAppId);
     } catch {
       if (id === serial.current) setState((prev) => ({ ...prev, ready: true }));
     }
@@ -92,24 +95,28 @@ export function SessionProvider({ children }) {
     if (account) prompt?.after?.(account.handle);
   }
   return (
-    <Session.Provider value={{ ...state, open, api }}>
-      <Fragment key={state.epoch}>{children}</Fragment>
-      {prompt && (state.account || ['login', 'signup'].includes(prompt.mode)) && (
-        <AccountDialog
-          key={prompt.mode}
-          prompt={prompt}
-          change={(mode) => setPrompt({ ...prompt, mode })}
-          finish={signedIn}
-          close={() => setPrompt(null)}
-        />
-      )}
+    <Session.Provider value={{ ...state, open, api, dialogOpen: !!prompt }}>
+      <WalletProvider appId={state.privyAppId} epoch={state.epoch}>
+        <Fragment key={state.epoch}>{children}</Fragment>
+        {prompt &&
+          (state.account ||
+            ['login', 'signup', 'wallet', 'wallet-signup', 'recover'].includes(prompt.mode)) && (
+            <AccountDialog
+              key={prompt.mode}
+              prompt={prompt}
+              change={(mode) => setPrompt({ ...prompt, mode })}
+              finish={signedIn}
+              close={() => setPrompt(null)}
+            />
+          )}
+      </WalletProvider>
     </Session.Provider>
   );
 }
 
-export function useResource(path) {
+export function useResource(path, refreshMs = 0) {
   const { api } = useSession();
-  const load = path?.startsWith('/v1/community') ? request : api;
+  const load = path && path.startsWith('/v1/community') ? request : api;
   const [state, setState] = useState({});
   const [revision, setRevision] = useState(0);
   useEffect(() => {
@@ -125,12 +132,25 @@ export function useResource(path) {
       });
     return () => controller.abort();
   }, [path, load, revision]);
+  const refresh = useCallback(() => setRevision((n) => n + 1), []);
+  useEffect(() => {
+    if (!path || !refreshMs) return;
+    function whenVisible() {
+      if (!document.hidden) refresh();
+    }
+    const timer = setInterval(whenVisible, refreshMs);
+    document.addEventListener('visibilitychange', whenVisible);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', whenVisible);
+    };
+  }, [path, refreshMs, refresh]);
   const same = state.path === path;
   return {
     data: same && state.data,
     error: same && state.error,
     loading: !same || revision !== state.revision,
-    refresh: () => setRevision((n) => n + 1),
+    refresh,
   };
 }
 
@@ -159,12 +179,14 @@ export function AccountButton() {
 
 export function Modal({ children, title, close, busy = false }) {
   const ref = useRef(null);
+  const { modalOpen } = useWallet();
   useEffect(() => {
+    if (modalOpen) return;
     const element = ref.current;
     element.showModal();
     element.querySelector('input')?.focus();
     return () => element.close();
-  }, []);
+  }, [modalOpen]);
   return (
     <dialog
       className="accountDialog"
@@ -194,8 +216,11 @@ export function Modal({ children, title, close, busy = false }) {
 function AccountDialog({ prompt, change, finish, close }) {
   const { mode, message } = prompt;
   const { account, api, available } = useSession();
+  const { appId, wallet, startPrivy } = useWallet();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState('');
+  if (['security', 'wallet', 'wallet-signup', 'recover'].includes(mode))
+    return <SecurityDialog {...{ prompt, change, finish, close }} />;
   const signup = mode === 'signup';
   const profile = mode === 'settings';
   const password = mode === 'password';
@@ -268,6 +293,26 @@ function AccountDialog({ prompt, change, finish, close }) {
                       : message
                     : 'Save strategies, track your portfolio and connect your own AI agent.'}
                 </p>
+                {appId && !wallet && (
+                  <div className="emailChoice">
+                    <button
+                      type="button"
+                      className="outline"
+                      disabled={!!busy || available === false}
+                      onClick={() => {
+                        change(signup ? 'wallet-signup' : 'wallet');
+                        startPrivy('email');
+                      }}
+                    >
+                      <Mail /> Continue with email
+                    </button>
+                    <small>
+                      Privy verifies your email and opens a Solana wallet. Approve a sign-in message to
+                      finish.
+                    </small>
+                    <span>or use a password</span>
+                  </div>
+                )}
                 <label>
                   Handle
                   <input
@@ -308,13 +353,12 @@ function AccountDialog({ prompt, change, finish, close }) {
               />
             </label>
             {(signup || password) && (
-              <small>
-                Use at least 15 characters. Keep your password safe. Email recovery is unavailable.
-              </small>
+              <small>Use at least 15 characters. Save a one-time backup code in Wallet &amp; recovery.</small>
             )}
             {password && (
               <small>
-                Changing your password signs out other sessions. Agent tokens remain active until revoked.
+                This signs out other sessions and invalidates your backup code. Agent tokens remain active
+                until revoked.
               </small>
             )}
           </>
@@ -334,11 +378,33 @@ function AccountDialog({ prompt, change, finish, close }) {
           <ArrowRight />
         </ActionButton>
       </form>
+      {!profile && !password && (
+        <>
+          <button
+            type="button"
+            className="outline walletLogin"
+            disabled={!!busy || available === false}
+            onClick={() => change(signup ? 'wallet-signup' : 'wallet')}
+          >
+            <Wallet /> {signup ? 'Create with a wallet' : 'Sign in with a wallet'}
+          </button>
+          {!signup && (
+            <button
+              type="button"
+              className="textLink forgotLink"
+              disabled={!!busy}
+              onClick={() => change('recover')}
+            >
+              Forgot password?
+            </button>
+          )}
+        </>
+      )}
       <div className="dialogLinks">
         {profile ? (
           <>
-            <button disabled={!!busy} onClick={() => change('password')}>
-              <KeyRound /> Change password
+            <button disabled={!!busy} onClick={() => change('security')}>
+              <Wallet /> Wallet &amp; recovery
             </button>
             <button disabled={!!busy} onClick={() => submit('logout', {})}>
               <LogOut /> Sign out

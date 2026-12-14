@@ -1,3 +1,4 @@
+import { fresh, liveFields, registerCommunity, retireStrategy, resourceId } from './community.js';
 import { randomUUID } from 'node:crypto';
 import { defaultMarket, demoHistory, historyWindow, periods } from '@tailsmith/core';
 import { fail, requireAccount, validHandle } from './accounts.js';
@@ -10,17 +11,11 @@ import { resolveTarget } from './target.js';
 const privateRoute = { preHandler: requireAccount };
 const privateFields = 'id,market,strategy,timeframe,history,saved_at,published_at,benchmark';
 const publicFields = `s.id,s.market,s.strategy,s.timeframe,s.published_at,s.benchmark,
-  json_build_object('handle',a.handle,'displayName',a.display_name,'bio',a.bio) AS trader`;
+  json_build_object('handle',a.handle,'displayName',a.display_name,'bio',a.bio) AS trader,${liveFields}`;
 const published =
-  'FROM saved_strategies s JOIN accounts a ON s.account_id=a.id WHERE s.published_at IS NOT NULL';
+  'FROM saved_strategies s JOIN accounts a ON s.account_id=a.id LEFT JOIN live_runs r ON s.id=r.strategy_id WHERE s.published_at IS NOT NULL';
 const missing = () => fail(404, 'Strategy not found.');
 const pageSize = 18;
-
-function strategyId(req) {
-  const { id } = req.params;
-  if (!/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(id)) missing();
-  return id;
-}
 
 // Keep unknown JSON fields, including notes and client-supplied results, out of shared strategies.
 // Fixed key order also makes a strategy's fingerprint independent of JSONB key order.
@@ -137,7 +132,7 @@ async function benchmarkFor({ market, strategy, timeframe }) {
 }
 
 async function publish(req) {
-  const id = strategyId(req);
+  const id = resourceId(req);
   const owner = req.identity.owner;
   const {
     rows: [saved],
@@ -176,29 +171,41 @@ async function community(req) {
   const { trader, pool, page = '1', sort = 'recent' } = req.query;
   if (trader !== undefined && !validHandle(trader)) fail(400, 'Invalid trader handle.');
   if (pool !== undefined && !validAddress(pool)) fail(400, 'Invalid pool.');
-  if (typeof page !== 'string' || !/^[1-9]\d{0,3}$/.test(page) || !['recent', 'ranked'].includes(sort))
+  if (
+    typeof page !== 'string' ||
+    !/^[1-9]\d{0,3}$/.test(page) ||
+    !['recent', 'ranked', 'live'].includes(sort)
+  )
     fail(400, 'Invalid sort or page.');
-  const ranked = sort === 'ranked';
+
+  const live = sort === 'live';
+  const ranked = sort === 'ranked' || live;
   const offset = (Number(page) - 1) * pageSize;
   const { rows: markets } = await db.query(
-    `SELECT DISTINCT ON (market->>'address') market FROM saved_strategies
-     WHERE published_at IS NOT NULL AND ($1::boolean=false OR
-       ((benchmark->>'fillCount')::int>0 AND benchmark->>'history'=$2))
-     ORDER BY market->>'address', published_at DESC`,
-    [ranked, demoHistory],
+    `SELECT DISTINCT ON (s.market->>'address') s.market ${published}
+     AND CASE $1::text WHEN 'live' THEN r.id IS NOT NULL
+        WHEN 'ranked' THEN (s.benchmark->>'fillCount')::int>0 AND s.benchmark->>'history'=$2
+        ELSE true END
+     ORDER BY s.market->>'address', s.published_at DESC`,
+    [sort, demoHistory],
   );
   const available = markets.map((row) => row.market).sort((a, b) => a.name.localeCompare(b.name));
   const selected =
     pool ||
     (ranked ? (available.find((m) => m.address === defaultMarket.address) || available[0])?.address : null);
-  const score =
-    "(s.benchmark->>'netPnl')::float DESC, (s.benchmark->>'maxDrawdown')::float, s.published_at, s.id";
+
+  const metric = live ? 'live' : 'benchmark';
+  const score = `(${metric}->>'netPnl')::float DESC, (${metric}->>'maxDrawdown')::float, published_at,id`;
+  const eligible = live
+    ? `${fresh} AND (r.summary->>'fillCount')::int>0`
+    : "(s.benchmark->>'fillCount')::int>0 AND s.benchmark->>'history'=$2";
   const { rows } = ranked
     ? await db.query(
-        `SELECT * FROM (SELECT ${publicFields}, row_number() OVER(PARTITION BY s.account_id ORDER BY ${score}) AS best
-        ${published} AND s.market->>'address'=$1 AND (s.benchmark->>'fillCount')::int>0 AND s.benchmark->>'history'=$2) s
-        WHERE best=1 ORDER BY ${score} LIMIT $3 OFFSET $4`,
-        [selected, demoHistory, pageSize + 1, offset],
+        `WITH candidates AS (SELECT ${publicFields},s.account_id ${published}
+       AND s.market->>'address'=$1 AND ${eligible})
+     SELECT * FROM (SELECT *,row_number() OVER(PARTITION BY account_id ORDER BY ${score}) AS best FROM candidates) ranked
+     WHERE best=1 ORDER BY ${score} LIMIT $${live ? 2 : 3} OFFSET $${live ? 3 : 4}`,
+        live ? [selected, pageSize + 1, offset] : [selected, demoHistory, pageSize + 1, offset],
       )
     : await db.query(
         `SELECT ${publicFields} ${published}
@@ -206,14 +213,25 @@ async function community(req) {
         ORDER BY s.published_at DESC,s.id LIMIT $3 OFFSET $4`,
         [trader, pool, pageSize + 1, offset],
       );
+  const warming =
+    live && !offset
+      ? (
+          await db.query(
+            `SELECT ${publicFields} ${published} AND r.id IS NOT NULL AND s.market->>'address'=$1
+       AND (${eligible}) IS NOT TRUE ORDER BY r.started_at DESC LIMIT 6`,
+            [selected],
+          )
+        ).rows
+      : [];
   return {
     strategies: rows
       .slice(0, pageSize)
-      .map(({ best, ...row }, index) => (ranked ? { ...row, rank: offset + index + 1 } : row)),
+      .map(({ best, account_id, ...row }, index) => (ranked ? { ...row, rank: offset + index + 1 } : row)),
+    ...(live && { warming }),
     markets: available,
     pool: selected ?? null,
     more: rows.length > pageSize,
-    history: demoHistory,
+    history: live ? null : demoHistory,
   };
 }
 
@@ -221,16 +239,18 @@ async function publicStrategy(req) {
   if (!db) fail(503, 'Community needs a configured workspace database.');
   const {
     rows: [row],
-  } = await db.query(`SELECT ${publicFields} ${published} AND s.id=$1`, [strategyId(req)]);
+  } = await db.query(`SELECT ${publicFields} ${published} AND s.id=$1`, [resourceId(req)]);
   if (!row) missing();
+  if (!row.live) delete row.live;
   return row;
 }
 
 export function registerLibrary(app) {
+  registerCommunity(app);
   app.get('/v1/library', privateRoute, async (req) => {
     const args = [req.identity.owner];
     const strategies = await db.query(
-      `SELECT ${privateFields} FROM saved_strategies WHERE account_id=$1 ORDER BY saved_at DESC`,
+      `SELECT s.id,s.market,s.strategy,s.timeframe,s.history,s.saved_at,s.published_at,s.benchmark,${liveFields} FROM saved_strategies s LEFT JOIN live_runs r ON r.strategy_id=s.id WHERE s.account_id=$1 ORDER BY s.saved_at DESC`,
       args,
     );
     const runs = await db.query(
@@ -242,22 +262,8 @@ export function registerLibrary(app) {
   });
   app.post('/v1/library', privateRoute, saveFromStudio);
   app.post('/v1/library/:id/publish', privateRoute, publish);
-  app.delete('/v1/library/:id/publish', privateRoute, async (req) => {
-    const { rowCount } = await db.query(
-      'UPDATE saved_strategies SET published_at=NULL,benchmark=NULL WHERE id=$1 AND account_id=$2',
-      [strategyId(req), req.identity.owner],
-    );
-    if (!rowCount) missing();
-    return { published: false };
-  });
-  app.delete('/v1/library/:id', privateRoute, async (req) => {
-    const { rowCount } = await db.query('DELETE FROM saved_strategies WHERE id=$1 AND account_id=$2', [
-      strategyId(req),
-      req.identity.owner,
-    ]);
-    if (!rowCount) missing();
-    return { deleted: true };
-  });
+  app.delete('/v1/library/:id/publish', privateRoute, (req) => retireStrategy(req, 'unpublish'));
+  app.delete('/v1/library/:id', privateRoute, (req) => retireStrategy(req, 'remove'));
   app.get('/v1/community', community);
   app.get('/v1/community/:id', publicStrategy);
   app.post('/v1/community/:id/clone', privateRoute, async (req) => {

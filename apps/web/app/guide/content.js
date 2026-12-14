@@ -1,6 +1,6 @@
 // The public guide, its structured answers and the Markdown edition share this copy.
 export const introduction =
-  'Bonsai lets you test trading rules on Solana liquidity pools with $10,000 in virtual cash. Explore trader strategies, save a private copy or connect Claude Code or Codex to the public MCP demo. Bonsai never signs swaps or moves real funds.';
+  'Bonsai tests Solana strategies on CoinGecko candles. Explore trader profiles, copy simulated trades or connect Claude Code or Codex to the public MCP demo. Real swaps use Jupiter and require your approval in a connected wallet every time.';
 
 export const questions = [
   {
@@ -64,21 +64,51 @@ export const questions = [
     topic: 'Private workspace',
     question: 'Do I need an account to test a strategy?',
     answer:
-      'Anyone can use Studio, browse published strategies and run the public agent demo. Create an account with a handle and password to save rules, track paper balances or connect your own agent. Use a password manager because there is no email recovery. Save run keeps your rules and a server-checked backtest under Portfolio. Reopening a rolling period uses the latest candles.',
+      'Anyone can use Studio, browse published strategies and run the public agent demo. An account lets you save rules, track paper balances and connect an agent. Use a password, a compatible Solana wallet or, where configured, email through Privy. Save run keeps your rules and a server-checked backtest in Portfolio. Reopening a rolling period uses the latest candles.',
+  },
+  {
+    id: 'recovery',
+    topic: 'Sign-in and recovery',
+    question: 'How do I sign in and recover my account?',
+    answer: [
+      'Choose Continue with email to verify a code through Privy and open an embedded Solana wallet. You can also connect an existing wallet. For a new account, choose a public handle. Approve the site-specific sign-in message. It does not authorize a payment.',
+      'If you already use a password, link your wallet under Wallet & recovery. Use that screen to create a one-time backup code and save it in a password manager.',
+      'If locked out, select Forgot password? and enter your handle and backup code. A reset clears existing sessions, agent keys and wallet sign-in. It restores only your Bonsai account. Wallet recovery stays with your wallet provider.',
+    ],
   },
   {
     id: 'publish',
     topic: 'Strategy sharing',
     question: 'What can another trader see or copy?',
     answer:
-      'Strategies start private. Publish from Portfolio to share your profile, rules, pool, candle interval and a new benchmark. Your bots, credentials and saved runs stay private. In Traders, select Try in Studio to inspect a strategy or Clone strategy to save an independent copy. Unpublishing removes the listing and leaves existing copies intact.',
+      'Strategies start private. Publish from Portfolio to share your profile, rules, pool, candle interval and a benchmark. Bots, credentials and saved runs stay private. Follow saves the trader to your private list. Clone strategy saves independent rules. Unpublishing removes the listing, stops live tracking and freezes paper copies. Saved clones stay in their owners’ libraries.',
   },
   {
     id: 'ranking',
     topic: 'Leaderboard',
     question: 'How are trader strategies ranked?',
     answer:
-      'Bonsai compares strategies within one pool over December 1–7, 2026 UTC. Each trader’s best eligible result is ranked by net P&L, with lower maximum drawdown breaking ties. Rankings require complete CoinGecko history and at least one simulated fill. Even a first-place strategy can lose money. These results are historical simulations.',
+      'Leaderboard compares historical simulations on one pool over December 1–7, 2026 UTC. It needs a full week of CoinGecko candles. Live shows new paper results since each owner started tracking, so start times can differ. Only current runs with a simulated fill qualify. Both views rank each trader’s best eligible strategy by net P&L, then lower maximum drawdown. First place can still lose money.',
+  },
+  {
+    id: 'copy',
+    topic: 'Paper copies',
+    question: 'How do live tracking and automatic copying work?',
+    answer: [
+      'Publish a strategy and select Start live tracking to begin with $10,000 of virtual cash. New fills and performance become public. Your private bot history stays private.',
+      'Open a tracked strategy from another trader and select Copy paper trades. Choose $1–$10,000 of virtual cash. A $500 copy mirrors 5% of each future buy, subject to cash on hand. A sell closes only the position in your copy. Past trades are never replayed.',
+      'Go to Portfolio → Copies to see results or stop. Stopping the source clears its public score and freezes copies at their last mark. No copy can touch a wallet.',
+    ],
+  },
+  {
+    id: 'swaps',
+    topic: 'Jupiter swaps',
+    question: 'How do I make a real Solana swap?',
+    answer: [
+      'On a deployment with swaps enabled, select a pool in Studio, then Swap. Sign in and connect the wallet linked to your account. Compare both mint addresses with the assets you intend to exchange. Token symbols can repeat.',
+      'Enter an amount and select Get live quote. Jupiter may route through other pools. The price can differ from a historical close. Review the minimum received, 0.50% slippage limit, network fee and any account deposit. You need real tokens and SOL for fees.',
+      'Check the details and select Review in wallet. Each transaction needs a separate signature. If the status is uncertain, check the signature in Solana Explorer before trying again. Agents, bots and paper copies have no ability to approve or submit a swap.',
+    ],
   },
   {
     id: 'bots',

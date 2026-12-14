@@ -1,6 +1,8 @@
 # Bonsai
 
-**A Solana strategy studio for traders, Claude Code and Codex.** Keep a private library, compare published strategies on the same CoinGecko candles and let your agent test a copy. Follow its answer back to the pool, signal and simulated fill. Every bot starts with virtual capital. Bonsai cannot sign transactions or move funds.
+**A Solana strategy studio for traders, Claude Code and Codex.** Test rules on CoinGecko candles, follow a trader, compare live paper performance and let your agent replay the evidence. Bots and automatic copies use virtual balances. A separate Jupiter swap screen uses real tokens and asks for a new wallet approval every time.
+
+This branch contains the account, community and swap features. The hosted links below point to the public AI Agents demo. To try the full branch before release, use the [local workspace preview](#try-the-workspaces-locally).
 
 This branch adds personal accounts and public strategy sharing. The links below point to the existing release on `sacred`. Use the [local preview](#try-the-workspaces-locally) to try the new [trader workflow](#trader-workflow) before rollout.
 
@@ -45,6 +47,8 @@ The recorded example covers **December 1–7, 2026 UTC**. The 15-minute simulati
 
 The server calls the CoinGecko Pro REST API for Solana pool rankings, search, base-token identities, liquidity, volume and [pool OHLCV](https://docs.coingecko.com/reference/pool-ohlcv-contract-address). It pages backward through completed five-minute candles in USD, removes overlap and shares cached requests. Studio and MCP use the same engine. A full 30-day window takes about nine requests. Missing history is flagged, and a provider failure leaves the last successful run visible.
 
+For a wallet swap the API requests [the selected pool and its token relationships](https://docs.coingecko.com/reference/pool-address). It requires the exact Solana pool, two distinct mints and integer decimal counts. A ticker match alone is never enough. A browser checks the mint accounts on Solana and asks Jupiter for a fresh executable route.
+
 ## How Solana is used
 
 Bonsai simulates a particular Solana liquidity pool using its onchain candle history. A ticker can refer to more than one mint. Check the mint and pool address in **Discover** before selecting a market. The demo binds the strategy to Orca pool `Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE`. The public demo uses no wallet, private key or trading permissions.
@@ -64,6 +68,8 @@ test -f .env || cp .env.example .env
 
 Set `COINGECKO_API_KEY` in the root `.env` to a server-side key with access to the Pro onchain endpoints.
 
+To enable email onboarding and swaps, set the public `PRIVY_APP_ID` in the API environment. Leave `PRIVY_APP_SECRET` blank. Keep email login enabled in the [Privy dashboard](https://dashboard.privy.io) and allow your exact application origins. Privy handles email codes. The app requests an [embedded Solana wallet on login](https://docs.privy.io/basics/react/advanced/automatic-wallet-creation). External Wallet Standard sign-in also works without Privy. See [release checks](docs/release.md) for setup and validation.
+
 ### Try the workspaces locally
 
 Install PostgreSQL with `initdb` and `postgres` on your PATH or set `PG_BINDIR` to the directory containing both programs. Run as a regular user.
@@ -74,7 +80,7 @@ yarn preview:workspaces --examples
 
 Open the [local leaderboard](http://127.0.0.1:3148/#leaderboard). Open a strategy, select **Clone strategy** and create your own account. The copy is private. The three example accounts use CoinGecko candles and the same scoring API as any other trader. Omit `--examples` to start empty.
 
-The command builds the web app and starts it with a paper worker and a temporary PostgreSQL server on loopback. It reads only the CoinGecko key from the root `.env` or shell and ignores existing database settings and operator tokens. **Ctrl+C discards the preview database**, including all accounts, strategies and bots you created in it. For a persistent setup, follow the steps below.
+The command builds the web app and starts it with a paper worker and a temporary PostgreSQL server on loopback. It reads only the CoinGecko key and optional Privy App ID from the root `.env` or shell. It ignores existing database settings and operator tokens. **Ctrl+C discards the preview database**, including its accounts, strategies and bots. A Privy wallet and any confirmed on-chain activity persist independently. Use an unfunded test wallet and stop at a quote when testing.
 
 ### Run individual services
 
@@ -95,6 +101,7 @@ Accounts work without an operator token. To keep the original operator workspace
 3. Select **Edit profile** to choose a display name and bio. **Publish** shares those details, your handle, strategy rules, market, interval and a new benchmark. Bots, saved runs and credentials stay private. **Unpublish** removes the public listing and shared link. It cannot recall independent copies.
 4. In a separate browser profile, open [Traders](http://localhost:3000/#traders). Pick a trader, inspect their entry and exit conditions, then **Try in Studio** without signing in. **Clone strategy** saves an independent copy in the second account. Neither action starts a bot.
 5. From the copy, open **Agent → My workspace** to issue a scoped credential. Use **Bots** to create a stopped paper bot if you want to monitor new five-minute candles. Start it explicitly and inspect your portfolio and decisions.
+6. In the original account select **Start live tracking** on the published strategy. In the second account, use **Traders → Live** to find it. **Follow** saves the trader’s profile. **Copy paper trades** starts a separate simulation after you confirm its budget.
 
 The [leaderboard](http://localhost:3000/#leaderboard) ranks one strategy per trader per pool. It uses the same December 1–7, 2026 UTC benchmark as the public demo, the published interval, $10,000 virtual capital, 0.30% fees and 0.50% slippage. The server calculates scores from completed candles, checks the pool's input hash and excludes incomplete histories and zero-fill runs. Higher net P&L wins, then lower maximum drawdown and earlier publication. The best historical result can still be a loss. No trader records are seeded on installation.
 
@@ -102,11 +109,27 @@ The [leaderboard](http://localhost:3000/#leaderboard) ranks one strategy per tra
 
 The screenshot uses three local example accounts. Each score comes from a server-side backtest with [CoinGecko API data](https://www.coingecko.com/en/api).
 
+### Live paper rankings and automatic copies
+
+The [live view](http://localhost:3000/#live) ranks each trader’s best current simulation per pool by net P&L and then lower drawdown. Each opt-in run begins with $10,000. Its start time and last mark are visible. It needs at least one fill, a fresh price and an active worker to rank. Earlier candles can warm up indicators. They cannot produce historical trades for a new run. A restarted run begins from zero performance. Start dates can differ and owners can stop runs, so these results do not represent lifetime returns.
+
+A copy mirrors only future simulated fills. A $500 budget takes 5% of the source’s next buy, limited by cash after fees. A sell closes only what the copy owns. **Portfolio → Copies** shows balances separately from private bots. Stopping, unpublishing or deleting the source freezes copies at the last mark and clears the live public score. Unfollowing leaves an existing paper copy running. Each account supports up to five public runs, 20 paper copies and 100 followed profiles.
+
+### Wallet-approved swaps
+
+**Studio → Swap** opens the selected pair on Solana mainnet when the deployment has a database, CoinGecko key and Privy App ID. Connect the wallet linked to your account. Confirm both mint addresses. A quote sends the public address, mints and exact input to [Jupiter Build](https://developers.jup.ag/docs/swap/build) and checks the network through the [Privy Solana RPC configuration](https://docs.privy.io/basics/react/advanced/configuring-solana-networks). Jupiter can route across different pools from the historical chart.
+
+The browser verifies the supported Jupiter v6 exact-input instructions and wallet accounts, compiles the transaction against on-chain address tables, simulates the resulting balances and displays the minimum received, fees and any account deposit. Slippage is limited to 0.50%. Quotes expire after 30 seconds. Unsupported routes, an existing wrapped SOL account that would be closed, or insufficient funds prevent approval. A rate limit or a failed simulation requires a new quote.
+
+Swaps spend real tokens. Approve only after reviewing the full wallet prompt. The browser checks the returned message, signature, linked wallet and session before a single submission. If the result is unclear, inspect the signature on Solana Explorer before trying again. The server never receives a wallet key or signed transaction. Agent tokens, backtests, bots, following and paper copying have no swap execution path.
+
 ### Account boundaries
 
 Each handle owns up to 20 bots, 20 active agent tokens and 100 saved strategies. A bot’s cash and last marked positions count toward portfolio equity even while it is paused or stopped. Deleting a stopped bot removes that balance and its decisions. Deleting a strategy removes its saved runs and public listing. It leaves bot and credential snapshots intact.
 
-Handles are permanent. Use a password manager because this version has no email recovery. Profiles are visible only while at least one strategy is public. **Change password** signs out other sessions. **Revoke** separately invalidates an agent key. A session lasts at most 14 days.
+Handles are permanent. Profiles appear in public discovery while a strategy is published. Under **Wallet & recovery**, link a wallet to a password account or store a one-time backup code in your password manager. Wallet login uses a site-bound, single-use signed message valid for five minutes. **Change password** signs out other sessions and clears the backup code. A session lasts at most 14 days.
+
+**Forgot password?** accepts a handle, backup code and new password. It revokes all sessions and agent keys, consumes the code and unlinks the old wallet. Sign in again and save a new code. This recovers only the Bonsai workspace. Email codes for a Privy wallet are managed by Privy. Bonsai cannot recover a lost wallet or its funds.
 
 Passwords use salted scrypt. The database stores hashes of opaque session identifiers and issued tokens. HTTPS deployments use host-only Secure, HttpOnly, SameSite=Strict cookies. Browser writes check the configured origin and the active handle. A supplied bearer credential always uses its own permissions. Only issued agent credentials can call private MCP. See the [OWASP password storage](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html), [session management](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html) and [CSRF prevention](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html) guidance.
 
@@ -159,7 +182,7 @@ Run `yarn playwright install chromium` once, then `yarn test:web` for Studio and
 
 To check the chart in WebKit, run `yarn playwright install webkit` and `yarn test:charts --browser=webkit`. The multi-touch gesture test runs in Chromium because it uses the Chrome DevTools Protocol.
 
-For the two-account browser test, set `TEST_DATABASE_URL` to a **local test database** whose user can create schemas. Run `NEXT_PUBLIC_API_URL=/api yarn build`, then `yarn test:workspaces` or `yarn test:workspaces --browser=webkit`. The harness starts the built app on 127.0.0.1:3157 with test candles and drops only its temporary schema afterward. It covers signup, private save and replay, publication, cloning, separate portfolios, agent connection and revocation, sign-out and deletion.
+For account and wallet browser tests, set `TEST_DATABASE_URL` to a **local test database** whose user can create schemas. Run `NEXT_PUBLIC_API_URL=/api yarn build`, then `yarn test:workspaces` or `yarn test:workspaces --browser=webkit`. The harness starts the built app on 127.0.0.1:3157 and drops each temporary schema afterward. It covers account isolation, publishing, following, automatic copying, agent scopes, recovery and wallet approval. The wallet test uses an ephemeral key, synthetic balances and an intercepted RPC. No signed transaction reaches a network.
 
 ## Search, sharing and AI readers
 
@@ -175,6 +198,6 @@ The [guide content](apps/web/app/guide/content.js) supplies the visible answers,
 
 The [production site](https://tailsmith.vercel.app) serves the shared Fastify API through the Next.js Node runtime under `/api`. [Health](https://tailsmith.vercel.app/api/health) reports database connectivity and the latest worker heartbeat. A push to `sacred` deploys the site and API together. The existing `@tailsmith` package names, hosting domain and `TAILSMITH_*` variables are retained for compatibility.
 
-- **Vercel** uses `apps/web` as its root and always calls same-origin `/api`. Set `WEB_ORIGIN` and `SITE_URL` to the production origin. Store the CoinGecko key, optional operator token, database URL and TLS configuration as server-only secrets. Use inline `DATABASE_SSL_CA` for hosted services. The Next.js route never runs migrations or starts a worker. A branch preview needs its own database, migration, provider credentials and worker. Browser writes on previews accept the deployment and branch URLs from Vercel.
+- **Vercel** uses `apps/web` as its root and always calls same-origin `/api`. Set `WEB_ORIGIN` and `SITE_URL` to the production origin. Supply the public `PRIVY_APP_ID` to enable email onboarding and swaps. Store the CoinGecko key, optional operator token, database URL and TLS configuration as server-only secrets. Use inline `DATABASE_SSL_CA` for hosted services. The Next.js route never runs migrations or starts a worker. A branch preview needs its own database, migration, provider credentials and worker. Browser writes on previews accept the deployment and branch URLs from Vercel.
 - **Railway** hosts PostgreSQL and the persistent paper worker. The worker uses `yarn start` with `TAILSMITH_SERVICE=worker`, the private database connection, TLS configuration and CoinGecko key. Run migrations before first use. A separate API process is also supported with `TAILSMITH_SERVICE=api`. Its routes start at `/` without the Vercel prefix.
 - **Release checks** include `node scripts/verify-demo.mjs`, a recent worker heartbeat, `/api/v1/pools?q=JUP`, a full 30-day history and a scoped MCP backtest. A 31-day request must return HTTP 400. Check both public pages, share cards, the sitemap, robots rules and Markdown files on the canonical domain.

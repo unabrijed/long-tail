@@ -12,14 +12,16 @@ if (
 }
 
 export const absolute = (path) => new URL(path, site).href;
-export const preview = Boolean(process.env.VERCEL_ENV && process.env.VERCEL_ENV !== 'production');
+export const preview =
+  process.env.BONSAI_REVIEW_BUILD === '1' ||
+  Boolean(process.env.VERCEL_ENV && process.env.VERCEL_ENV !== 'production');
 export const themeColor = '#151916';
 
 export const studio = {
   path: '/',
-  title: 'Bonsai – Solana Backtesting for Claude Code & Codex',
+  title: 'Bonsai – Solana Backtesting, Traders & AI Agents',
   description:
-    'Test Solana strategies on CoinGecko data with Claude Code or Codex. Explore trader profiles, clone rules and track paper bots in your own portfolio.',
+    'Test Solana strategies on CoinGecko data with Claude Code or Codex. Follow traders, copy paper trades and review each real Jupiter swap in your wallet.',
   image: '/studio-preview.png',
   alt: 'Bonsai for Solana backtesting with AI agents, above a mountain landscape.',
 };
@@ -27,9 +29,9 @@ export const studio = {
 export const guide = {
   path: '/guide',
   markdown: '/llms-full.txt',
-  title: 'Solana Backtesting & Paper Trading Guide | Bonsai',
+  title: 'Solana Backtesting, Copy Trading & Swap Guide | Bonsai',
   description:
-    'Run a SOL/USDC backtest, compare published strategies and connect an MCP agent. Learn how fees, slippage and candle intervals affect simulated results.',
+    'Run a SOL/USDC backtest, compare live paper results and connect an MCP agent. Learn how Solana sign-in, simulated copying and wallet-approved Jupiter swaps work.',
   image: '/guide-preview.png',
   alt: 'The Bonsai guide to backtesting a Solana strategy, above a mountain landscape.',
 };

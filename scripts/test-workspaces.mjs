@@ -18,58 +18,69 @@ const options = {
     TMPDIR: process.env.TMPDIR,
     NODE_ENV: 'production',
     COINGECKO_API_KEY: 'fixture',
+    PRIVY_APP_ID: 'c' + '0'.repeat(24),
     WEB_ORIGIN: origin,
     NEXT_PUBLIC_API_URL: '/api',
     NEXT_TELEMETRY_DISABLED: '1',
   },
 };
 const run = (...args) => spawn(process.execPath, args, options);
-let web;
 const probe = createServer();
 probe.listen(3157, '127.0.0.1');
 await once(probe, 'listening');
 probe.close();
 await once(probe, 'close');
-const database = await isolatedDatabase(dbURL.href);
-try {
-  options.env.DATABASE_URL = database.url;
-  const [exit] = await once(run('apps/api/src/migrate.js'), 'exit');
-  if (exit !== 0) throw Error('Migration failed.');
-  web = run(
-    '--import',
-    './apps/api/test/mock-market.js',
-    'node_modules/next/dist/bin/next',
-    'start',
-    'apps/web',
-    '--hostname',
-    '127.0.0.1',
-    '--port',
-    '3157',
-  );
-  let ready = false;
-  for (let i = 0; i < 100; i++) {
-    if (web.exitCode !== null) break;
-    const res = await fetch(origin + '/api/health').catch(() => null);
-    if (res?.ok && (await res.json()).database === 'connected') {
-      ready = true;
-      break;
+// Each browser scenario gets fresh users and fresh per-IP rate limits.
+for (const suite of ['workspaces', 'wallet']) {
+  let web;
+  const database = await isolatedDatabase(dbURL.href);
+  try {
+    options.env.DATABASE_URL = database.url;
+    const [exit] = await once(run('apps/api/src/migrate.js'), 'exit');
+    if (exit !== 0) throw Error('Migration failed.');
+    web = run(
+      '--import',
+      './apps/api/test/mock-market.js',
+      'node_modules/next/dist/bin/next',
+      'start',
+      'apps/web',
+      '--hostname',
+      '127.0.0.1',
+      '--port',
+      '3157',
+    );
+    let ready = false;
+    for (let i = 0; i < 100; i++) {
+      if (web.exitCode !== null) break;
+      const res = await fetch(origin + '/api/health').catch(() => null);
+      if (res?.ok && (await res.json()).database === 'connected') {
+        ready = true;
+        break;
+      }
+      await wait(100);
     }
-    await wait(100);
+    if (!ready || web.exitCode !== null)
+      throw Error('Build the web app with NEXT_PUBLIC_API_URL=/api and free port 3157.');
+    const runner = spawn(
+      process.execPath,
+      [
+        'node_modules/playwright/cli.js',
+        'test',
+        suite + '.spec.js',
+        '--output=test-results/' + suite,
+        ...process.argv.slice(2),
+      ],
+      { stdio: 'inherit', env: { ...process.env, BONSAI_ACCOUNT_TESTS: '1', CHART_TEST_URL: origin } },
+    );
+    const [code] = await once(runner, 'exit');
+    process.exitCode = code ?? 1;
+  } finally {
+    if (web?.exitCode === null) {
+      const stopped = once(web, 'exit');
+      web.kill('SIGTERM');
+      await stopped;
+    }
+    await database.close();
   }
-  if (!ready || web.exitCode !== null)
-    throw Error('Build the web app with NEXT_PUBLIC_API_URL=/api and free port 3157.');
-  const runner = spawn(
-    process.execPath,
-    ['node_modules/playwright/cli.js', 'test', 'workspaces.spec.js', ...process.argv.slice(2)],
-    { stdio: 'inherit', env: { ...process.env, BONSAI_ACCOUNT_TESTS: '1', CHART_TEST_URL: origin } },
-  );
-  const [code] = await once(runner, 'exit');
-  process.exitCode = code ?? 1;
-} finally {
-  if (web?.exitCode === null) {
-    const stopped = once(web, 'exit');
-    web.kill('SIGTERM');
-    await stopped;
-  }
-  await database.close();
+  if (process.exitCode) break;
 }

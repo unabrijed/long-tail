@@ -1,0 +1,168 @@
+.swapPage {
+  max-width: 1000px;
+  margin: 12px auto 46px;
+  overflow-wrap: anywhere;
+}
+.swapPage .sectionTitle button {
+  color: var(--accent);
+  padding-inline: 0;
+}
+.swapPage .workspaceHeading {
+  margin-bottom: 24px;
+}
+.swapLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(20px, 4vw, 58px);
+}
+.swapCard {
+  padding: 20px;
+}
+.swapCard > .row:first-child {
+  margin-bottom: 18px;
+}
+.realLabel {
+  font-size: 12px;
+  color: var(--gold);
+  background: #2d2920;
+  padding: 5px 9px;
+  border-radius: 6px;
+}
+.swapField {
+  background: var(--field);
+  padding: 14px 16px;
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+}
+.swapField:focus-within {
+  border-color: var(--accent);
+}
+.swapField > div,
+.swapField strong,
+.swapReview dl > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: space-between;
+}
+.swapField input,
+.swapField output {
+  background: none;
+  box-shadow: none;
+  border: 0;
+  font-size: clamp(21px, 3vw, 28px);
+  letter-spacing: -0.04em;
+  padding: 0;
+  min-width: 0;
+  height: auto;
+  margin-top: 4px;
+}
+.swapField strong {
+  flex: none;
+  max-width: 45%;
+  gap: 6px;
+}
+.swapField .token {
+  width: 26px;
+  height: 26px;
+  gap: 2px;
+  font-size: 13px;
+}
+.swapField .token i {
+  width: 13px;
+  height: 2px;
+}
+.swapFlip {
+  margin: -9px auto;
+  padding: 9px;
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  position: relative;
+  color: var(--accent);
+}
+.swapCard > button:not(.swapFlip),
+.swapReview > button {
+  width: 100%;
+}
+.swapDetails h2 svg,
+.swapDetails a,
+.swapOutcome a {
+  color: var(--accent);
+}
+.swapDetails {
+  padding: 6px 0;
+  color: var(--text);
+}
+.swapDetails p,
+.swapCard p {
+  font-size: 13px;
+  margin: 12px 0;
+}
+.swapMint {
+  padding: 13px 0;
+  border-top: 1px solid var(--edge);
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.swapMint code,
+.swapOutcome code {
+  font-size: 13px;
+  user-select: all;
+}
+.swapReview dl {
+  display: grid;
+  gap: 8px;
+  padding-block: 14px;
+  border-block: 1px solid var(--edge);
+  font-size: 13px;
+}
+.swapReview dl > div {
+  align-items: start;
+}
+.swapReview dt {
+  color: var(--muted);
+  min-width: 34%;
+}
+.swapReview dd {
+  margin: 0;
+  text-align: right;
+}
+.realCheck {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  cursor: pointer;
+  color: var(--text);
+  margin: 14px 0;
+}
+.realCheck input {
+  margin: 2px 0 0;
+  width: 16px;
+  height: 16px;
+  flex: none;
+  accent-color: var(--accent);
+}
+.swapOutcome {
+  padding-block: 12px;
+}
+.swapOutcome code {
+  display: block;
+  padding-block: 15px;
+}
+.swapWarning {
+  color: var(--gold);
+}
+@media (max-width: 720px) {
+  .swapLayout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .swapPage .workspaceHeading {
+    margin-bottom: 16px;
+  }
+  .swapCard,
+  .swapField {
+    padding: 14px;
+  }
+}

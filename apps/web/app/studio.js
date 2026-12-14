@@ -35,6 +35,10 @@ const Portfolio = dynamic(() => import('./portfolio'), {
 const Community = dynamic(() => import('./community'), {
   loading: () => <Loading>Loading strategies</Loading>,
 });
+const Swap = dynamic(() => import('./swap'), {
+  loading: () => <Loading>Loading swap</Loading>,
+  ssr: false,
+});
 
 const tabs = {
   Studio: ChartCandlestick,
@@ -118,7 +122,7 @@ export default function Studio({ children }) {
 }
 
 function Workbench({ children }) {
-  const { account } = useSession();
+  const { account, privyAppId, available } = useSession();
   if (/^https?:/.test(apiBase)) preconnect(apiBase, { crossOrigin: 'anonymous' });
   const [tab, setTab] = useState('Studio');
   const [workspace, setWorkspace] = useState(false);
@@ -299,10 +303,14 @@ function Workbench({ children }) {
       setEditorId((value) => value + 1);
       setRequested(true);
       load(defaultMarket, true, demoHistory);
-    } else if (/^#(traders|leaderboard|trader\/[a-z0-9_]+|strategy\/[a-f\d-]+)$/.test(location.hash))
+    } else if (
+      /^#(traders|leaderboard|live|following|trader\/[a-z0-9_]+|strategy\/[a-f\d-]+)$/.test(location.hash)
+    )
       navigate('Traders', false, location.hash);
-    else if (/^#(portfolio|library|history)$/.test(location.hash))
+    else if (/^#(portfolio|library|history|copies)$/.test(location.hash))
       navigate('Portfolio', false, location.hash);
+    else if (/^#swap(\/[1-9A-HJ-NP-Za-km-z]{32,44})?$/.test(location.hash))
+      navigate('Swap', false, location.hash);
     else if (location.hash === '#workspace') navigate('Agent', true);
     else navigate(Object.keys(tabs).find((key) => '#' + key.toLowerCase() === location.hash) || 'Studio');
   });
@@ -314,7 +322,13 @@ function Workbench({ children }) {
       window.removeEventListener('hashchange', followLink);
     };
   }, []);
-  const picker = { load, loading, loadError, clearError: () => setLoadError('') };
+  const openSwap = (pool) => navigate('Swap', false, '#swap/' + pool.address);
+  const picker = {
+    load: tab === 'Swap' ? openSwap : load,
+    loading,
+    loadError,
+    clearError: () => setLoadError(''),
+  };
   return (
     <>
       <Navigation tab={tab} choose={choose} navigate={navigate} />
@@ -337,6 +351,7 @@ function Workbench({ children }) {
             {market || (loading && !search) ? (
               <MarketChart
                 market={market || defaultMarket}
+                swap={market && available && privyAppId ? () => openSwap(market) : null}
                 chartRef={chart}
                 bars={bars}
                 result={result}
@@ -400,6 +415,14 @@ function Workbench({ children }) {
           <div className="content">
             {tab === 'Discover' && <PoolPicker {...picker} />}
             {tab === 'Traders' && <Community route={route} openStrategy={openStrategy} navigate={navigate} />}
+            {tab === 'Swap' && (
+              <Swap
+                key={route}
+                pool={route.split('/')[1] || market?.address || defaultMarket.address}
+                choose={choose}
+                navigate={navigate}
+              />
+            )}
             {tab === 'Portfolio' && (
               <Portfolio route={route} openStrategy={openStrategy} navigate={navigate} />
             )}
@@ -435,7 +458,11 @@ function Workbench({ children }) {
           <a href="https://www.tradingview.com/" target="_blank" rel="noreferrer">
             TradingView Lightweight Charts™ © 2025 TradingView, Inc.
           </a>
-          <span>Historical simulation · No real funds</span>
+          <span>
+            {tab === 'Swap'
+              ? 'Real funds · Approval required for every swap'
+              : 'Backtests, bots and copies use simulated funds'}
+          </span>
         </footer>
       </main>
       <dialog

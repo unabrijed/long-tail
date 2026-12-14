@@ -219,14 +219,66 @@ test('the public comparison refuses partial data and hides upstream request deta
     if (++n === 1) throw Error('sensitive upstream diagnostics');
     const end = Number(url.searchParams.get('before_timestamp')) + 1;
     const ohlcv_list = Array.from({ length: 100 }, (_, i) => [
-      end - (i + 1) * 300 + (n === 2 ? 1 : 0), 12, 13, 11, 12, 3,
+      end - (i + 1) * 300 + (n === 2 ? 1 : 0),
+      12,
+      13,
+      11,
+      12,
+      3,
     ]);
     return Response.json({ data: { attributes: { ohlcv_list } } });
   });
   assert.throws(() => runDemo('1h'), /Choose 5m or 15m/);
   assert.equal(requests.mock.callCount(), 0);
-  await assert.rejects(runDemo('5m'), { statusCode: 503, message: 'CoinGecko data unavailable. Please retry.' });
+  await assert.rejects(runDemo('5m'), {
+    statusCode: 503,
+    message: 'CoinGecko data unavailable. Please retry.',
+  });
   await assert.rejects(runDemo('5m'), { statusCode: 503, message: 'Invalid candle data from CoinGecko' });
   await assert.rejects(runDemo('5m'), /incomplete week/);
   await assert.rejects(runDemo('15m'), /incomplete week/);
+});
+
+test('swap pairs require an exact Solana pool, two distinct mints and validated decimals', async (t) => {
+  const { swapPair } = await import('./market.js');
+  const sol = 'So11111111111111111111111111111111111111112';
+  const usdc = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
+  const pool = (n) => address.slice(0, -1) + n;
+  const fetch = mockMarket(t, (url) => {
+    const id = url.pathname.split('/').at(-1);
+    assert.ok(url.pathname.startsWith('/api/v3/onchain/networks/solana/pools/'));
+    assert.equal(url.searchParams.get('include'), 'base_token,quote_token');
+    const ref = (mint) => ({ id: 'solana_' + mint, type: 'token' });
+    const attributes = [
+      { address: sol, decimals: 9, symbol: 'SOL' },
+      { address: usdc, decimals: 6, symbol: 'USDC' },
+    ];
+    const included = attributes.map((item) => ({ ...ref(item.address), attributes: item }));
+    const data = {
+      id: 'solana_' + id,
+      attributes: { address: id },
+      relationships: { base_token: { data: ref(sol) }, quote_token: { data: ref(usdc) } },
+    };
+    if (id === pool('1')) data.id = 'solana_' + address;
+    if (id === pool('2')) data.relationships.base_token.data = ref(usdc);
+    if (id === pool('3')) included[1].attributes.decimals = '6';
+    if (id === pool('4')) included[0].attributes.address = usdc;
+    if (id === pool('5')) included.pop();
+    if (id === pool('6')) included.push(included[0]);
+    if (id === pool('7')) included[0].attributes.symbol = 'SOL\u202eUSDC';
+    return Response.json({ data, included });
+  });
+  await assert.rejects(swapPair('a'.repeat(32)), { statusCode: 400 });
+  await assert.rejects(swapPair(['bad']), { statusCode: 400 });
+  assert.equal(fetch.mock.callCount(), 0);
+  for (const n of '123456') await assert.rejects(swapPair(pool(n)), { statusCode: 422 });
+  assert.equal((await swapPair(pool('7'))).base.symbol, sol.slice(0, 5) + '…' + sol.slice(-5));
+  const expected = {
+    pool: address,
+    base: { mint: sol, symbol: 'SOL', decimals: 9 },
+    quote: { mint: usdc, symbol: 'USDC', decimals: 6 },
+  };
+  assert.deepEqual(await swapPair(address), expected);
+  assert.deepEqual(await swapPair(address), expected);
+  assert.equal(fetch.mock.callCount(), 8);
 });

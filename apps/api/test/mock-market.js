@@ -6,6 +6,25 @@ globalThis.fetch = async (resource, options) => {
     return original(resource, options);
   const url = new URL(resource?.url || resource);
   if (url.hostname !== 'pro-api.coingecko.com') return original(resource, options);
+  if (url.pathname.endsWith('/pools/' + defaultMarket.address)) {
+    const tokens = [
+      { symbol: 'SOL', address: 'So11111111111111111111111111111111111111112', decimals: 9 },
+      { symbol: 'USDC', address: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v', decimals: 6 },
+    ];
+    const included = tokens.map((attributes) => ({
+      id: 'solana_' + attributes.address,
+      type: 'token',
+      attributes,
+    }));
+    return Response.json({
+      data: {
+        id: 'solana_' + defaultMarket.address,
+        attributes: defaultMarket,
+        relationships: { base_token: { data: included[0] }, quote_token: { data: included[1] } },
+      },
+      included,
+    });
+  }
   if (!url.pathname.includes('/ohlcv/')) {
     return Response.json({
       data: [

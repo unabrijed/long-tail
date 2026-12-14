@@ -873,3 +873,260 @@
     font-size: 15px;
   }
 }
+
+.walletLogin,
+.forgotLink {
+  margin-top: 10px;
+  width: 100%;
+}
+.walletPicker,
+.walletHelp,
+.loginMethods {
+  display: grid;
+  gap: 10px;
+  margin: 16px 0;
+  min-width: 0;
+}
+.walletPicker .row,
+.walletPicker .row span {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.walletHelp,
+.backupCode,
+.walletAddress {
+  background: var(--field);
+  border-radius: 9px;
+  border: 1px solid var(--edge);
+  padding: 12px;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+.loginMethods section {
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--edge);
+}
+.walletAddress {
+  display: block;
+}
+.loginMethods .outline {
+  margin-top: 12px;
+}
+.walletHelp a,
+.backupCode button {
+  color: var(--accent);
+}
+.backupCode code {
+  font-size: 15px;
+  line-height: 1.7;
+  user-select: all;
+}
+.backupCode button {
+  margin-top: 10px;
+  padding-inline: 0;
+}
+
+.traderActions,
+.followCard .actions {
+  justify-content: space-between;
+}
+.followCard p,
+.livePanel p,
+.livePanel .actions,
+.paperFills,
+.copyCard > button,
+.trackActions {
+  margin-block: 14px;
+  font-size: 13px;
+}
+.followAction,
+.trackedBadge {
+  margin-left: auto;
+}
+.publicProfile {
+  flex-wrap: wrap;
+}
+.publicProfile > div:not(.followAction) {
+  flex: 1;
+  min-width: min(155px, 100%);
+}
+.followAction button,
+.trackActions button,
+.livePanel button,
+.copyCard button,
+.livePanel a,
+.followCard a {
+  font-size: 13px;
+}
+.trackActions .textLink,
+.liveScore p {
+  margin: 0;
+}
+.trackActions button {
+  padding: 8px 10px;
+}
+.liveStatus,
+.trackedBadge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+.liveStatus.up,
+.trackedBadge {
+  color: var(--accent);
+}
+.liveScore {
+  display: grid;
+  gap: 12px;
+}
+.liveScore .scoreBlock {
+  margin-top: 0;
+}
+.liveScore .finePrint,
+.copyCard .finePrint {
+  font-size: 12px;
+  line-height: 1.7;
+}
+.livePanel {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 32px;
+  margin-top: 16px;
+  padding: 24px;
+}
+.livePanel > :only-child {
+  grid-column: 1/-1;
+}
+.livePanel p {
+  max-width: 70ch;
+}
+.livePanel h2 svg,
+.paperFills summary,
+.livePanel a,
+.followCard .actions a {
+  color: var(--accent);
+}
+.paperFills {
+  border-top: 1px solid var(--edge);
+  padding-top: 12px;
+}
+.paperFill {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 10px;
+  font-size: 12px;
+}
+.paperFill div:last-child {
+  text-align: right;
+}
+.paperFill small {
+  display: block;
+}
+.copyCard > button {
+  margin: 12px 0 0;
+  padding-inline: 0;
+}
+.copyCard .row {
+  flex-wrap: wrap;
+}
+@media (max-width: 720px) {
+  .livePanel {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 16px;
+    gap: 18px;
+  }
+  .sectionTitle .switch {
+    flex-wrap: wrap;
+  }
+  .sectionTitle .switch button {
+    flex: 1;
+  }
+  .sectionTitle .switch button svg {
+    display: none;
+  }
+}
+@media (max-width: 475px) {
+  .sectionTitle .switch {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    flex: 1;
+  }
+  .sectionTitle .switch button {
+    justify-content: center;
+  }
+  .communityPage .sectionTitle .switch {
+    flex-basis: 100%;
+  }
+}
+
+.emailChoice {
+  display: grid;
+  gap: 8px;
+}
+.emailChoice button {
+  width: 100%;
+}
+.emailChoice span {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+.emailChoice span::before,
+.emailChoice span::after {
+  content: '';
+  height: 1px;
+  background: var(--edge);
+  flex: 1;
+}
+.quote .openSwap {
+  order: 1;
+  font-size: 13px;
+  flex: none;
+  padding: 7px 10px;
+  gap: 5px;
+  background: var(--panel);
+}
+@media (max-width: 1100px) and (min-width: 991px) {
+  .quote:has(.openSwap) .metric {
+    display: none;
+  }
+}
+@media (max-width: 700px) {
+  .quote:has(.openSwap) {
+    gap: 8px;
+  }
+  .quote .openSwap {
+    font-size: 12px;
+    padding: 6px 9px;
+  }
+  .quote .openSwap svg {
+    display: none;
+  }
+}
+@media (max-width: 405px) {
+  .quote:has(.openSwap) {
+    padding-inline: 10px;
+    gap: 5px;
+  }
+  .quote:has(.openSwap) .lastPrice {
+    padding-left: 8px;
+    font-size: 14px;
+  }
+  .quote:has(.openSwap) .marketButton {
+    font-size: 14px;
+  }
+  .quote:has(.openSwap) .marketButton .token {
+    display: none;
+  }
+}

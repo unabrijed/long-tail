@@ -14,18 +14,18 @@ const cookieName = secure ? '__Host-bonsai' : 'bonsai_local';
 const sessionSeconds = 14 * 86400;
 const derive = promisify(scrypt);
 const sessionScopes = ['read', 'strategy:write', 'bots:control', 'tokens:manage'];
-const profile = ({ handle, display_name, bio }) => ({ handle, displayName: display_name, bio });
+export const profile = ({ handle, display_name, bio }) => ({ handle, displayName: display_name, bio });
 export const validHandle = (value) => typeof value === 'string' && /^[a-z][a-z0-9_]{2,23}$/.test(value);
 
 export function fail(statusCode, message) {
   throw Object.assign(Error(message), { statusCode });
 }
 
-function checkOrigin(req) {
+export function checkOrigin(req) {
   if (!origins.includes(req.headers.origin)) fail(403, 'Open Bonsai on the configured web origin.');
 }
 
-function sessionHash(req) {
+export function sessionHash(req) {
   const prefix = cookieName + '=';
   const secret = req.headers.cookie
     ?.split(/;\s*/)
@@ -34,7 +34,7 @@ function sessionHash(req) {
   return secret && /^[0-9a-f]{64}$/.test(secret) ? hash(secret) : null;
 }
 
-function setCookie(reply, secret) {
+export function setCookie(reply, secret) {
   const age = secret ? sessionSeconds : 0;
   reply.header(
     'Set-Cookie',
@@ -76,29 +76,29 @@ export async function requireAccount(req) {
   if (!req.identity) fail(401, 'Sign in to your account to continue.');
 }
 
-function readHandle(body) {
+export function readHandle(body) {
   const handle = typeof body?.handle === 'string' && body.handle.trim().toLowerCase();
   if (!validHandle(handle)) fail(400, 'Use 3–24 letters, digits or underscores. Start with a letter.');
   return handle;
 }
 
-function checkPassword(password) {
+export function checkPassword(password) {
   if (typeof password !== 'string' || password.length < 15 || password.length > 128 || !password.trim())
     fail(400, 'Choose a password with 15–128 characters.');
 }
 
-async function passwordHash(password, salt = randomBytes(16).toString('hex')) {
+export async function passwordHash(password, salt = randomBytes(16).toString('hex')) {
   const key = await derive(password, salt, 64, { N: 2 ** 15, r: 8, p: 3, maxmem: 48 * 1024 * 1024 });
   return 'scrypt-v1$' + salt + '$' + key.toString('hex');
 }
 
-async function matches(password, stored) {
+export async function matches(password, stored) {
   const actual = await passwordHash(password, stored?.split('$')[1]);
   return !!stored && timingSafeEqual(Buffer.from(actual), Buffer.from(stored));
 }
 
 // A shared, expiring budget applies even when requests hit different serverless instances.
-async function throttle(key, limit) {
+export async function throttle(key, limit) {
   const {
     rows: [row],
   } = await db.query(
@@ -110,6 +110,18 @@ async function throttle(key, limit) {
     [hash(key)],
   );
   if (row.attempts > limit) fail(429, 'Too many attempts. Try again in 15 minutes.');
+}
+
+export async function newSession(client, req, owner) {
+  const secret = randomBytes(32).toString('hex');
+  await client.query('DELETE FROM auth_attempts WHERE expires_at<=now()');
+  await client.query('DELETE FROM sessions WHERE hash=$1 OR expires_at<=now()', [sessionHash(req)]);
+  await client.query("INSERT INTO sessions VALUES ($1,$2,now()+$3 * interval '1 second')", [
+    hash(secret),
+    owner,
+    sessionSeconds,
+  ]);
+  return secret;
 }
 
 async function signIn(req, reply, signup) {
@@ -128,8 +140,7 @@ async function signIn(req, reply, signup) {
     if (!(await matches(password, user?.password_hash))) fail(401, 'Incorrect handle or password.');
   }
   const digest = signup && (await passwordHash(password));
-  const secret = randomBytes(32).toString('hex');
-  const account = await transaction(async (client) => {
+  const secret = await transaction(async (client) => {
     if (signup) {
       const { rows } = await client.query(
         `INSERT INTO accounts(id,handle,display_name,password_hash) VALUES($1,$2,$2,$3)
@@ -146,23 +157,22 @@ async function signIn(req, reply, signup) {
       if (!rowCount) fail(401, 'Please sign in again.');
       await client.query('DELETE FROM auth_attempts WHERE bucket=$1', [hash('login:' + handle)]);
     }
-    await client.query('DELETE FROM auth_attempts WHERE expires_at<=now()');
-    await client.query('DELETE FROM sessions WHERE hash=$1 OR expires_at<=now()', [sessionHash(req)]);
-    await client.query("INSERT INTO sessions VALUES ($1,$2,now()+$3 * interval '1 second')", [
-      hash(secret),
-      user.id,
-      sessionSeconds,
-    ]);
-    return profile(user);
+    return newSession(client, req, user.id);
   });
   setCookie(reply, secret);
-  return reply.code(signup ? 201 : 200).send({ account });
+  return reply.code(signup ? 201 : 200).send({ account: profile(user) });
+}
+
+export function publicPrivyId() {
+  const id = process.env.PRIVY_APP_ID;
+  // Only the public application identifier belongs in the client.
+  return id && /^c[a-z0-9]{24}$/.test(id) && id !== process.env.PRIVY_APP_SECRET ? id : null;
 }
 
 export function registerAccounts(app) {
   app.get('/v1/account', async (req) => {
     const identity = await sessionIdentity(req);
-    return { account: identity?.account ?? null, available: !!db };
+    return { account: identity?.account ?? null, available: !!db, privyAppId: publicPrivyId() };
   });
   app.post('/v1/account/signup', (req, reply) => signIn(req, reply, true));
   app.post('/v1/account/login', (req, reply) => signIn(req, reply, false));
@@ -204,10 +214,11 @@ export function registerAccounts(app) {
     const digest = await passwordHash(password);
     await transaction(async (client) => {
       const { rowCount } = await client.query(
-        'UPDATE accounts SET password_hash=$2 WHERE id=$1 AND password_hash=$3',
+        'UPDATE accounts SET password_hash=$2, backup_hash=NULL WHERE id=$1 AND password_hash=$3',
         [owner, digest, user.password_hash],
       );
       if (!rowCount) fail(409, 'Sign in again before changing your password.');
+      await client.query('DELETE FROM wallet_challenges WHERE account_id=$1', [owner]);
       await client.query('DELETE FROM sessions WHERE account_id=$1 AND hash<>$2', [owner, sessionHash(req)]);
     });
     return { changed: true };

@@ -7,6 +7,7 @@ import { Loading, ActionButton } from './loaders';
 import { MarketLabel, Trader, PoolLink, Score, RuleSummary, usd, short } from './strategy-card';
 import { historyLabel } from './history';
 import { demoHistory } from '@tailsmith/core';
+import { Follow, Following, LiveNote, LivePanel, LiveScore } from './social';
 
 function Share({ hash }) {
   const [state, setState] = useState('');
@@ -57,7 +58,7 @@ function BenchmarkNote() {
   );
 }
 
-function SharedStrategy({ entry, navigate, openStrategy }) {
+function SharedStrategy({ entry, navigate, openStrategy, refresh }) {
   const { account, open, api } = useSession();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -84,7 +85,10 @@ function SharedStrategy({ entry, navigate, openStrategy }) {
       </div>
       <div className="publicDetail">
         <div className="panel">
-          <Trader trader={entry.trader} />
+          <div className="actions traderActions">
+            <Trader trader={entry.trader} />
+            <Follow handle={entry.trader.handle} />
+          </div>
           <h1>{strategy.name}</h1>
           <MarketLabel entry={entry} />
           <PoolLink address={entry.market.address} />
@@ -146,11 +150,12 @@ function SharedStrategy({ entry, navigate, openStrategy }) {
           <BenchmarkNote />
         </div>
       </div>
+      <LivePanel entry={entry} navigate={navigate} refresh={refresh} own={own} />
     </>
   );
 }
 
-function Card({ entry }) {
+function Card({ entry, live }) {
   return (
     <article className="strategyCard panel">
       <div className="row">
@@ -165,16 +170,23 @@ function Card({ entry }) {
         <a href={'#strategy/' + entry.id}>{entry.strategy.name}</a>
       </h2>
       <MarketLabel entry={entry} />
-      <Score value={entry.benchmark} />
+      {live ? <LiveScore live={entry.live} /> : <Score value={entry.benchmark} />}
       <a className="textLink" href={'#strategy/' + entry.id}>
         View strategy <ArrowRight />
+        {!live && entry.live && (
+          <span className="trackedBadge" aria-hidden="true">
+            Tracking
+          </span>
+        )}
       </a>
     </article>
   );
 }
 
 function Browse({ route, navigate, openStrategy }) {
-  const ranked = route === '#leaderboard';
+  const live = route === '#live';
+  const following = route === '#following';
+  const ranked = route === '#leaderboard' || live;
   const trader = route.startsWith('#trader/') ? route.split('/')[1] : '';
   const id = route.startsWith('#strategy/') ? route.split('/')[1] : '';
   const [pool, setPool] = useState('');
@@ -182,12 +194,16 @@ function Browse({ route, navigate, openStrategy }) {
   const query = new URLSearchParams({
     page,
     ...(trader && { trader }),
-    ...(ranked && { sort: 'ranked' }),
+    ...(ranked && { sort: live ? 'live' : 'ranked' }),
     ...(pool && { pool }),
   });
-  const { data, error, loading, refresh } = useResource('/v1/community' + (id ? '/' + id : '?' + query));
+  const { data, error, loading, refresh } = useResource(
+    !following && '/v1/community' + (id ? '/' + id : '?' + query),
+    live || id ? 30000 : 0,
+  );
   const profile = trader && data?.strategies?.[0]?.trader;
-  if (id && data) return <SharedStrategy entry={data} navigate={navigate} openStrategy={openStrategy} />;
+  if (id && data)
+    return <SharedStrategy entry={data} navigate={navigate} openStrategy={openStrategy} refresh={refresh} />;
   return (
     <>
       {trader || id ? (
@@ -203,11 +219,23 @@ function Browse({ route, navigate, openStrategy }) {
             <span className="eyebrow">
               <Users /> Community
             </span>
-            <h1>{ranked ? 'Leaderboard' : 'Trader strategies'}</h1>
+            <h1>
+              {following
+                ? 'Traders I follow'
+                : live
+                  ? 'Live rankings'
+                  : ranked
+                    ? 'Leaderboard'
+                    : 'Trader strategies'}
+            </h1>
             <p>
-              {ranked
-                ? 'Compare the strongest result from each trader on one pool.'
-                : 'Inspect the rules, test a strategy, or make it your own.'}
+              {following
+                ? 'Your private list of public profiles. Following never starts a trade.'
+                : live
+                  ? 'Track forward performance on new CoinGecko candles and copy paper trades.'
+                  : ranked
+                    ? 'Compare the strongest result from each trader on one pool.'
+                    : 'Inspect the rules, test a strategy, or make it your own.'}
             </p>
           </div>
           <button className="outline" onClick={() => navigate('Portfolio', false, '#library')}>
@@ -223,6 +251,7 @@ function Browse({ route, navigate, openStrategy }) {
             <span>@{profile.handle}</span>
             {profile.bio && <p>{profile.bio}</p>}
           </div>
+          <Follow handle={profile.handle} />
         </section>
       )}
       {!id && (
@@ -230,51 +259,75 @@ function Browse({ route, navigate, openStrategy }) {
           <div className="sectionTitle">
             {!trader ? (
               <div className="switch" role="group" aria-label="Community view">
-                <button aria-pressed={!ranked} onClick={() => navigate('Traders')}>
+                <button aria-pressed={!ranked && !following} onClick={() => navigate('Traders')}>
                   Latest
                 </button>
-                <button aria-pressed={ranked} onClick={() => navigate('Traders', false, '#leaderboard')}>
+                <button
+                  aria-pressed={ranked && !live}
+                  onClick={() => navigate('Traders', false, '#leaderboard')}
+                >
                   <Trophy /> Leaderboard
+                </button>
+                <button aria-pressed={live} onClick={() => navigate('Traders', false, '#live')}>
+                  Live
+                </button>
+                <button aria-pressed={following} onClick={() => navigate('Traders', false, '#following')}>
+                  Following
                 </button>
               </div>
             ) : (
               <h2>Published strategies</h2>
             )}
-            <div className="poolFilter">
-              {!trader && data?.markets?.length > 0 && (
-                <select
-                  aria-label="Filter strategies by pool"
-                  value={data.pool || ''}
-                  onChange={(e) => {
-                    setPage(1);
-                    setPool(e.target.value);
-                  }}
+            {following ? (
+              <a href="#copies">
+                My paper copies <ArrowRight />
+              </a>
+            ) : (
+              <div className="poolFilter">
+                {!trader && data?.markets?.length > 0 && (
+                  <select
+                    aria-label="Filter strategies by pool"
+                    value={data.pool || ''}
+                    onChange={(e) => {
+                      setPage(1);
+                      setPool(e.target.value);
+                    }}
+                  >
+                    {!ranked && <option value="">All pools</option>}
+                    {data.markets.map((m) => (
+                      <option key={m.address} value={m.address}>
+                        {m.name} · {m.dex} · {short(m.address)}
+                      </option>
+                    ))}
+                  </select>
+                )}
+                <button
+                  aria-label="Refresh community"
+                  title="Refresh community"
+                  disabled={loading}
+                  onClick={refresh}
                 >
-                  {!ranked && <option value="">All pools</option>}
-                  {data.markets.map((m) => (
-                    <option key={m.address} value={m.address}>
-                      {m.name} · {m.dex} · {short(m.address)}
-                    </option>
-                  ))}
-                </select>
-              )}
-              <button
-                aria-label="Refresh community"
-                title="Refresh community"
-                disabled={loading}
-                onClick={refresh}
-              >
-                <RefreshCw />
-              </button>
+                  <RefreshCw />
+                </button>
+              </div>
+            )}
+          </div>
+          {following ? (
+            <Following />
+          ) : live ? (
+            <div className="weekLabel">
+              <span>Simulated · Updated every 30 seconds</span>
+              <LiveNote />
             </div>
-          </div>
-          <div className="weekLabel">
-            <span>Historical simulation · {historyLabel(demoHistory)} UTC</span>
-            <BenchmarkNote />
-          </div>
+          ) : (
+            <div className="weekLabel">
+              <span>Historical simulation · {historyLabel(demoHistory)} UTC</span>
+              <BenchmarkNote />
+            </div>
+          )}
         </>
       )}
-      {loading && !data && <Loading>Loading strategies</Loading>}
+      {!following && loading && !data && <Loading>Loading strategies</Loading>}
       {error && (
         <p role="alert">
           {error}
@@ -284,31 +337,53 @@ function Browse({ route, navigate, openStrategy }) {
       {data?.strategies?.length ? (
         <div className="strategyGrid">
           {data.strategies.map((entry) => (
-            <Card entry={entry} key={entry.id} />
+            <Card entry={entry} key={entry.id} live={live} />
           ))}
         </div>
       ) : (
+        !following &&
         !error &&
+        !data?.warming?.length &&
         !loading && (
           <div className="empty panel">
             <Users />
             <strong>
-              {ranked
-                ? 'No ranked strategies yet'
-                : trader
-                  ? 'No public strategies for @' + trader
-                  : 'No published strategies yet'}
+              {live
+                ? 'No live runs yet'
+                : ranked
+                  ? 'No ranked strategies yet'
+                  : trader
+                    ? 'No public strategies for @' + trader
+                    : 'No published strategies yet'}
             </strong>
             <p>
-              {ranked
-                ? 'Eligible strategies appear after a complete comparison week with at least one fill.'
-                : 'Save a strategy in Studio and publish it from your portfolio.'}
+              {live
+                ? 'Publish a strategy from your library and start live tracking to appear here.'
+                : ranked
+                  ? 'Eligible strategies appear after a complete comparison week with at least one fill.'
+                  : 'Save a strategy in Studio and publish it from your portfolio.'}
             </p>
-            <button className="outline" onClick={() => navigate('Studio')}>
-              Open Studio <ArrowRight />
+            <button
+              className="outline"
+              onClick={() => (live ? navigate('Portfolio', false, '#library') : navigate('Studio'))}
+            >
+              {live ? 'Open library' : 'Open Studio'} <ArrowRight />
             </button>
           </div>
         )
+      )}
+      {!!data?.warming?.length && (
+        <>
+          <div className="sectionTitle">
+            <h2>Awaiting a rank</h2>
+            <small>Waiting for the first fill or fresh data</small>
+          </div>
+          <div className="strategyGrid">
+            {data.warming.map((entry) => (
+              <Card entry={entry} key={entry.id} live />
+            ))}
+          </div>
+        </>
       )}
       {(page > 1 || data?.more) && (
         <div className="pagination">
