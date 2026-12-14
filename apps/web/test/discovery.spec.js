@@ -2,7 +2,9 @@ import { test, expect } from 'playwright/test';
 
 const origin = new URL(process.env.SITE_URL || 'https://tradebonsai.vercel.app');
 const absolute = (path) => new URL(path, origin).href;
-const preview = Boolean(process.env.VERCEL_ENV && process.env.VERCEL_ENV !== 'production');
+const preview =
+  process.env.BONSAI_REVIEW_BUILD === '1' ||
+  Boolean(process.env.VERCEL_ENV && process.env.VERCEL_ENV !== 'production');
 
 // Crawlers should get complete HTML without hydrating React or calling the market API.
 test.use({ javaScriptEnabled: false, userAgent: 'Twitterbot/1.0' });
@@ -32,7 +34,7 @@ for (const [path, image] of [
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
     await expect(page.locator('h1')).toHaveCount(1);
     await expect(page.locator('h1')).toBeVisible();
-    await expect(meta('robots')).toHaveAttribute('content', preview ? /noindex/ : /^index, follow/);
+    await expect(meta('robots')).toHaveAttribute('content', preview ? /noindex, nofollow/ : /^index, follow/);
     for (const [name, value] of [
       ['google-site-verification', process.env.GOOGLE_SITE_VERIFICATION],
       ['msvalidate.01', process.env.BING_SITE_VERIFICATION],
