@@ -2,7 +2,7 @@
 
 **A Solana strategy studio for traders, Claude Code and Codex.** Test rules on CoinGecko candles, follow a trader, compare live paper performance and let your agent replay the evidence. Bots and automatic copies use virtual balances. A separate Jupiter swap screen uses real tokens and asks for a new wallet approval every time.
 
-Hosted links point to the public AI Agents demo on `sacred`. Use the [local workspace preview](#try-the-workspaces-locally) to try the [trader workflow](#trader-workflow), accounts, live paper copies and wallet swaps on this branch.
+Run the [15-minute example](https://tradebonsai.vercel.app/#demo-15m) without signing in. Create an account to save it in [Portfolio](https://tradebonsai.vercel.app/#portfolio), or browse [Traders](https://tradebonsai.vercel.app/#traders) to see published strategies. The [local workspace preview](#try-the-workspaces-locally) includes three fictional traders for testing paper copies.
 
 [Try the agent](https://tradebonsai.vercel.app/#agent) · [Open Studio](https://tradebonsai.vercel.app) · [Backtesting guide](https://tradebonsai.vercel.app/guide) · [Data by CoinGecko API](https://www.coingecko.com/en/api)
 
@@ -99,6 +99,8 @@ Use the same hostname for the web app and API, including in development. Set `WE
 Accounts work without an operator token. To keep the original operator workspace, set a random server-side `API_TOKEN` generated with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. The operator and its existing credentials remain separate from personal accounts.
 
 ## Trader workflow
+
+The links below use the [local setup](#local-setup) so you can test publishing and copying with disposable accounts. On the [public site](https://tradebonsai.vercel.app/), published strategies and profiles are visible to other visitors.
 
 1. Open [Studio locally](http://localhost:3000/#demo-15m). Select **Save run** and create a handle and password. The server recalculates the result from CoinGecko and checks the input hash. Refresh if the rolling window changed.
 2. Open **Portfolio → Strategies**. You can also save rules before running a simulation. A change to the rules, strategy name, pool or interval creates a separate version. Reopening the same version updates its default date selection. **Backtests** keeps the last 100 explicitly saved runs. Reopening a rolling range fetches the current window.
