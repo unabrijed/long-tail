@@ -37,6 +37,7 @@ export const questions = [
     question: 'How much Solana history can I test?',
     answer:
       'Choose up to 30 rolling days or an inclusive UTC date range of up to 30 days. Recent loads up to 1,000 five-minute candles from the CoinGecko API. A new pool may have less history. Check the dates and bar count before comparing runs. Zooming changes the view only.',
+    link: { label: 'Data by CoinGecko API', href: 'https://www.coingecko.com/en/api' },
   },
   {
     id: 'candles',
