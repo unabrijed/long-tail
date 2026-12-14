@@ -16,7 +16,7 @@ export const metadata = {
   },
 };
 
-export const viewport = { themeColor, colorScheme: 'dark' };
+export const viewport = { themeColor, colorScheme: 'light' };
 
 export default function Layout({ children }) {
   return (

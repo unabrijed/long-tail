@@ -15,7 +15,7 @@ export const absolute = (path) => new URL(path, site).href;
 export const preview =
   process.env.BONSAI_REVIEW_BUILD === '1' ||
   Boolean(process.env.VERCEL_ENV && process.env.VERCEL_ENV !== 'production');
-export const themeColor = '#151916';
+export const themeColor = '#ffffff';
 
 export const studio = {
   path: '/',
