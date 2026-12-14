@@ -24,7 +24,7 @@ import { MarketLabel, PoolLink, RuleSummary, Visibility, usd, percent, tone, utc
 import { TrackButton, PaperCopies } from './social';
 
 function Welcome({ navigate }) {
-  const { open } = useSession();
+  const { open, emailAppId } = useSession();
   return (
     <section className="accountWelcome panel">
       <span className="eyebrow">
@@ -36,12 +36,14 @@ function Welcome({ navigate }) {
         to the strategies you choose.
       </p>
       <div className="actions">
-        <button className="primary" onClick={() => open('signup')}>
-          Create account <ArrowRight />
+        <button className="primary" onClick={() => open(emailAppId ? 'login' : 'signup')}>
+          {emailAppId ? 'Sign in or create account' : 'Create account'} <ArrowRight />
         </button>
-        <button className="outline" onClick={() => open('login')}>
-          Sign in
-        </button>
+        {!emailAppId && (
+          <button className="outline" onClick={() => open('login')}>
+            Sign in
+          </button>
+        )}
       </div>
       <button className="textLink" onClick={() => navigate('Traders')}>
         <Users /> Browse public strategies
