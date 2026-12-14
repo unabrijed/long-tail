@@ -121,8 +121,6 @@
   padding-inline: 8px;
 }
 .runActions .saveStrategy {
-  background: var(--soft);
-  border-color: #365541;
   font-size: 13px;
 }
 .runActions [role='alert'],
