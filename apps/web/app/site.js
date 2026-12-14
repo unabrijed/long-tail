@@ -48,6 +48,8 @@ export const agents = {
   alt: studio.alt,
 };
 
+export const publicPages = [studio, guide, agents];
+
 export function pageMetadata({ path, title, description, image, alt, markdown }) {
   const url = absolute(path);
   const images = [{ url: absolute(image), width: 1200, height: 630, type: 'image/png', alt }];

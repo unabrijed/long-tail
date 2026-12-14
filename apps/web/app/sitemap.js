@@ -1,5 +1,5 @@
-import { absolute, guide, studio } from './site';
+import { absolute, publicPages } from './site';
 
 export default function sitemap() {
-  return [studio, guide].map(({ path }) => ({ url: absolute(path) }));
+  return publicPages.map(({ path }) => ({ url: absolute(path) }));
 }

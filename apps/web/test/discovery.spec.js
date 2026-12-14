@@ -112,7 +112,7 @@ test('the guide, answer markup and Markdown agree without JavaScript', async ({ 
   await expect(page.locator('#fills h2')).toBeInViewport();
 });
 
-test('robots and the sitemap reference only the public site', async ({ request }) => {
+test('robots and the sitemap reference only the public site', async ({ page, request }) => {
   const robots = await request.get('/robots.txt');
   expect(robots.status()).toBe(200);
   expect(robots.headers()['content-type']).toContain('text/plain');
@@ -123,9 +123,17 @@ test('robots and the sitemap reference only the public site', async ({ request }
   if (preview) expect(rules).not.toContain('Sitemap:');
   else expect(rules).toContain('Sitemap: ' + absolute('/sitemap.xml'));
   const xml = await request.get('/sitemap.xml');
+  expect(xml.status()).toBe(200);
   expect(xml.headers()['content-type']).toContain('application/xml');
-  const locations = [...(await xml.text()).matchAll(/<loc>(.*?)<\/loc>/g)].map((match) => match[1]);
-  expect(locations).toEqual([absolute('/'), absolute('/guide')]);
+  const sitemap = await page.evaluate((text) => {
+    const doc = new DOMParser().parseFromString(text, 'application/xml');
+    return {
+      namespace: doc.documentElement.namespaceURI,
+      locations: [...doc.querySelectorAll('urlset > url > loc')].map((item) => item.textContent),
+    };
+  }, await xml.text());
+  expect(sitemap.namespace).toBe('http://www.sitemaps.org/schemas/sitemap/0.9');
+  expect(sitemap.locations).toEqual([absolute('/'), absolute('/guide'), absolute('/agents')]);
 });
 
 test('browser and install icons resolve at their advertised sizes', async ({ page, request }) => {
