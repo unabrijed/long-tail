@@ -31,13 +31,12 @@ try {
       `
       <style>
         @font-face {font-family:Inter;src:url(${font});font-weight:100 900}
-        body {padding:70px 80px;color:#f4f2e7;background:
-          url(${ridge}) right -157px bottom / auto 332px no-repeat,
-          radial-gradient(ellipse at 70% 74%,#324f40,transparent 60%),#101914;
+        body {padding:66px 80px;color:#19232f;background:
+          url(${ridge}) right -105px bottom / auto 274px no-repeat,#f5f7f8;
           box-sizing:border-box;height:100vh}
-        div {display:flex;align-items:center;gap:16px;font:600 52px Georgia,serif;letter-spacing:-2.5px}
-        h1 {font:600 78px/1.08 Inter;letter-spacing:-4px;margin:46px 0 0}
-        span {color:#9cdeb2}
+        div {display:flex;align-items:center;gap:14px;font:700 50px Inter;letter-spacing:-2.5px}
+        h1 {font:650 78px/1.08 Inter;letter-spacing:-4px;margin:44px 0 0}
+        span {color:#076b50}
       </style>
       <div><img src="${logo}" width="62" height="62">Bonsai</div>
       <h1>${first}<br><span>${second}</span></h1>
