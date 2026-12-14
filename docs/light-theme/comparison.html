@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <meta name="referrer" content="no-referrer">
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; img-src 'self' file:; style-src 'unsafe-inline'; script-src 'unsafe-inline'"
+    >
+    <title>Bonsai · Light theme review</title>
+    <link rel="icon" href="../../apps/web/public/bonsai.svg">
+    <style>
+      * { box-sizing: border-box }
+      :root {
+        font: 14px/1.45 system-ui, -apple-system, sans-serif;
+        color: #19232f;
+        background: #edf1f3;
+        --accent: #076b50;
+      }
+      body { margin: 0 }
+      header { position: sticky; top: 0; background: white; border-bottom: 1px solid #dce3e8; z-index: 1 }
+      .bar, .name, nav, .modes { display: flex; align-items: center }
+      .bar {
+        min-height: 68px;
+        margin: auto;
+        justify-content: space-between;
+        max-width: 1520px;
+        padding: 10px 24px;
+        gap: 12px;
+      }
+      .name { gap: 7px; white-space: nowrap; font-size: 18px; font-weight: 700; letter-spacing: -.04em }
+      .name span {
+        margin-left: 8px;
+        padding-left: 16px;
+        border-left: 1px solid #e1e7ea;
+        color: #566574;
+        letter-spacing: -.01em;
+        font-size: 13px;
+        font-weight: 500;
+      }
+      button {
+        font: inherit;
+        letter-spacing: -.012em;
+        font-size: 13px;
+        font-weight: 550;
+        padding: 8px 13px;
+        color: #546273;
+        background: none;
+        border: 0;
+        border-radius: 7px;
+        cursor: pointer;
+      }
+      button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+      button:hover { color: var(--accent); background: #f5faf8 }
+      nav, .modes { gap: 2px }
+      nav button[aria-pressed="true"] { color: var(--accent); background: #e4f4ed }
+      .modes { background: #eff2f5; padding: 3px; border-radius: 9px }
+      .modes button { padding: 6px 12px }
+      .modes button[aria-pressed="true"] { background: white; color: #19232f; box-shadow: 0 1px 2px #18253524 }
+      main { padding: 20px clamp(10px, 2vw, 34px) 48px }
+      figure {
+        --split: 50%;
+        margin: 0 auto;
+        max-width: min(100%, var(--width, 1440px));
+        box-shadow: 0 1px 3px #14263d14, 0 12px 31px #14263d09;
+        border-radius: 12px;
+        overflow: hidden;
+        position: relative;
+        display: grid;
+        outline: 1px solid #19232f12;
+      }
+      figure > div { grid-area: 1/1; background: #f5f7f8; min-width: 0 }
+      figure .old { background: #0e100f }
+      figure img { width: 100%; height: auto; display: block; user-select: none }
+      figure[data-mode="previous"] .new,
+      figure[data-mode="current"] .old,
+      figure:not([data-mode="split"]) .line,
+      figure:not([data-mode="split"]) input { display: none }
+      figure[data-mode="split"] .old { clip-path: inset(0 calc(100% - var(--split)) 0 0) }
+      .line {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: var(--split);
+        transform: translateX(-50%);
+        width: 3px;
+        background: var(--accent);
+        box-shadow: 0 0 0 1px #fff9;
+        pointer-events: none;
+      }
+      .line strong {
+        position: absolute;
+        left: 50%;
+        top: min(42svh, 48%);
+        border-radius: 50%;
+        background: var(--accent);
+        color: white;
+        box-shadow: 0 0 0 2px white, 0 3px 16px #19232f33;
+        width: 36px;
+        height: 36px;
+        transform: translate(-50%, -50%);
+        display: grid;
+        place-items: center;
+        font-size: 21px;
+        line-height: 1;
+      }
+      figure input {
+        position: absolute;
+        inset: 0;
+        margin: 0;
+        height: 100%;
+        width: 100%;
+        opacity: 0;
+        cursor: ew-resize;
+        touch-action: pan-y;
+      }
+      figure:has(:focus-visible) .line strong { box-shadow: 0 0 0 3px white, 0 0 0 6px var(--accent) }
+      p { text-align: center; color: #536273; font-size: 12px; margin: 14px 0 0; line-height: 1.6 }
+      @media (max-width: 870px) {
+        .bar { flex-wrap: wrap; justify-content: center; padding: 10px 12px }
+        .name { margin-right: auto }
+        nav { order: 3; width: 100%; justify-content: center }
+        nav button { flex: 1; max-width: 144px }
+      }
+      @media (max-width: 600px) {
+        .name span { display: none }
+        button { padding: 7px 6px }
+        .modes button { padding: 6px 9px }
+        main { padding-block: 12px 24px }
+        .bar { gap: 7px }
+        .name { gap: 5px; font-size: 16px }
+        .name img { width: 24px; height: 24px }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="bar">
+        <div class="name">
+          <img src="../../apps/web/public/bonsai.svg" alt="" width="28" height="28">
+          Bonsai <span>Theme review</span>
+        </div>
+        <nav aria-label="Screenshot">
+          <button data-screen="studio" data-width="1440" aria-pressed="true">Studio</button>
+          <button data-screen="tablet" data-width="1024" aria-pressed="false">Tablet</button>
+          <button data-screen="phone" data-width="390" aria-pressed="false">Phone</button>
+          <button data-screen="traders" data-width="1360" aria-pressed="false">Traders</button>
+        </nav>
+        <div class="modes" role="group" aria-label="Compare themes">
+          <button data-version="previous" aria-pressed="false">Before</button>
+          <button data-version="split" aria-pressed="false">Split</button>
+          <button data-version="current" aria-pressed="true">Light</button>
+        </div>
+      </div>
+    </header>
+    <main>
+      <figure data-mode="current">
+        <div class="new"><img src="screenshots/studio.png" alt="Studio in the light theme"></div>
+        <div class="old"><img src="screenshots/studio-before.png" alt="Studio in the previous theme"></div>
+        <div class="line" aria-hidden="true"><strong>↔</strong></div>
+        <input type="range" value="50" min="0" max="100" aria-label="Width of the previous theme in percent">
+      </figure>
+      <p aria-live="polite">Studio · 1440 px · Light theme · Saved screenshot</p>
+      <noscript><p>Enable JavaScript to compare the screenshots.</p></noscript>
+    </main>
+    <script>
+      const panel = document.querySelector('figure');
+      const slider = panel.querySelector('input');
+      const screens = document.querySelectorAll('[data-screen]');
+      const modes = document.querySelectorAll('[data-version]');
+
+      function caption() {
+        const selected = document.querySelector('[data-screen][aria-pressed="true"]');
+        const text = {
+          current: 'Light theme · Saved screenshot',
+          previous: 'Previous theme · Saved screenshot',
+          split: 'Drag or use the arrow keys to compare the previous theme on the left with light on the right.',
+        };
+        document.querySelector('p').textContent =
+          selected.textContent + ' · ' + selected.dataset.width + ' px · ' + text[panel.dataset.mode];
+      }
+
+      function setSplit() {
+        panel.style.setProperty('--split', slider.value + '%');
+      }
+
+      slider.addEventListener('input', setSplit);
+      for (const button of screens) {
+        button.addEventListener('click', () => {
+          const { screen, width } = button.dataset;
+          panel.style.setProperty('--width', width + 'px');
+          const light = panel.querySelector('.new img');
+          const before = panel.querySelector('.old img');
+          light.src = 'screenshots/' + screen + '.png';
+          before.src = 'screenshots/' + screen + '-before.png';
+          light.alt = button.textContent + ' in the light theme';
+          before.alt = button.textContent + ' in the previous theme';
+          for (const option of screens) option.setAttribute('aria-pressed', option === button);
+          document.documentElement.scrollTop = 0;
+          caption();
+        });
+      }
+      for (const button of modes) {
+        button.addEventListener('click', () => {
+          panel.dataset.mode = button.dataset.version;
+          for (const option of modes) option.setAttribute('aria-pressed', option === button);
+          if (panel.dataset.mode === 'split') {
+            slider.value = 50;
+            setSplit();
+          }
+          caption();
+        });
+      }
+    </script>
+  </body>
+</html>
