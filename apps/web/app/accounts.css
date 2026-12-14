@@ -1086,7 +1086,7 @@
     flex-wrap: wrap;
   }
   .sectionTitle .switch button {
-    flex: 1;
+    flex: 1 1 auto;
   }
   .sectionTitle .switch button svg {
     display: none;
@@ -1094,15 +1094,20 @@
 }
 @media (max-width: 475px) {
   .sectionTitle .switch {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
     flex: 1;
+    flex-wrap: nowrap;
   }
   .sectionTitle .switch button {
-    justify-content: center;
+    padding-inline: 5px;
   }
   .communityPage .sectionTitle .switch {
     flex-basis: 100%;
+  }
+}
+@media (max-width: 349px) {
+  .sectionTitle .switch {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
   }
 }
 
