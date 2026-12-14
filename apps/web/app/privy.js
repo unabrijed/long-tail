@@ -12,7 +12,7 @@ import {
 
 const config = {
   // Use the login methods the app owner has enabled in the Privy dashboard.
-  appearance: { theme: 'dark', accentColor: '#9CDEB2', walletChainType: 'solana-only' },
+  appearance: { theme: 'light', accentColor: '#076B50', walletChainType: 'solana-only' },
   externalWallets: { solana: { connectors: toSolanaWalletConnectors({ shouldAutoConnect: false }) } },
   embeddedWallets: {
     ethereum: { createOnLogin: 'off' },
