@@ -44,13 +44,19 @@ export async function migrate() {
  );
  ALTER TABLE accounts ADD COLUMN IF NOT EXISTS backup_hash text;
  ALTER TABLE accounts ADD COLUMN IF NOT EXISTS wallet_address text;
+ ALTER TABLE accounts ADD COLUMN IF NOT EXISTS privy_subject_hash text;
  ALTER TABLE accounts ALTER COLUMN password_hash DROP NOT NULL;
  DO $$ BEGIN
-   IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid='accounts'::regclass AND conname='account_access') THEN
-     ALTER TABLE accounts ADD CONSTRAINT account_access CHECK (password_hash IS NOT NULL OR wallet_address IS NOT NULL);
+   IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid='accounts'::regclass AND conname='account_access'
+                  AND pg_get_constraintdef(oid) LIKE '%privy_subject_hash%') THEN
+     ALTER TABLE accounts DROP CONSTRAINT IF EXISTS account_access;
+     ALTER TABLE accounts ADD CONSTRAINT account_access CHECK (
+       password_hash IS NOT NULL OR wallet_address IS NOT NULL OR privy_subject_hash IS NOT NULL
+     );
    END IF;
  END $$;
  CREATE UNIQUE INDEX IF NOT EXISTS account_wallet ON accounts(wallet_address) WHERE wallet_address IS NOT NULL;
+ CREATE UNIQUE INDEX IF NOT EXISTS account_privy ON accounts(privy_subject_hash) WHERE privy_subject_hash IS NOT NULL;
  CREATE TABLE IF NOT EXISTS wallet_challenges (
    nonce text PRIMARY KEY, address text NOT NULL, origin text NOT NULL,
    action text NOT NULL CHECK (action IN ('login','signup','link','backup')),
