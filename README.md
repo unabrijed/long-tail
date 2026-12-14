@@ -72,6 +72,8 @@ To enable email onboarding and swaps, set the public `PRIVY_APP_ID` in the API e
 
 ### Try the workspaces locally
 
+Review the [light theme screenshots and comparison](docs/light-theme/README.md) offline, or use the [product checklist](docs/light-theme/checklist.md) with the local preview.
+
 Install PostgreSQL with `initdb` and `postgres` on your PATH or set `PG_BINDIR` to the directory containing both programs. Run as a regular user.
 
 ```sh
