@@ -13,7 +13,7 @@
   --rsi: #7153bf;
   display: flex;
   flex-direction: column;
-  min-height: clamp(568px, 67svh, 860px);
+  min-height: clamp(514px, 100svh - 344px, 860px);
   container-type: inline-size;
 }
 .chart.expandedChart {
@@ -76,7 +76,7 @@ body:has(.expandedChart) {overflow:hidden}
 .chart .emaFast {color:var(--ema-fast)}
 .chart .emaSlow {color:var(--ema-slow)}
 .chart .rsi {color:var(--rsi)}
-.plot {position:relative;flex:1;min-height:340px;display:flex;flex-direction:column}
+.plot {position:relative;flex:1;min-height:322px;display:flex;flex-direction:column}
 .plot.pendingPlot {display:grid}
 .priceLegend,.barValues {display:flex;align-items:center;gap:4px 12px;flex-wrap:wrap}
 .priceLegend {
@@ -216,8 +216,15 @@ body:has(.expandedChart) {overflow:hidden}
 }
 @media (max-width: 450px) {
   .dateFields {grid-template-columns:1fr}
-  .chart {min-height:548px}
+  .chart {min-height:clamp(484px,61svh,552px)}
   .indicatorOptions button {height:40px}
+}
+@media (min-width: 901px) and (max-height: 850px) {
+  .chart {min-height:clamp(440px,100svh - 293px,542px)}
+  .chart .quote {padding-block:10px}
+  .chart .plot {min-height:272px}
+  .chart .plotFrame {min-height:0}
+  .chartRange,.chartProgress {min-height:42px;padding-block:5px}
 }
 @media (max-height: 520px) {
   .expandedChart .quote {display:none}

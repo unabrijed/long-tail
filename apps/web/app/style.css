@@ -119,8 +119,8 @@ body:has(.expandedChart) .studioIntro{visibility:hidden}
 @media(max-width:360px){
  .studioIntro .tryAgent{font-size:0;gap:0;width:32px;justify-content:center}
 }
-.studio{display:grid;grid-template-columns:minmax(0,1fr) clamp(370px,29vw,440px);gap:12px}
-.panel{min-width:0;background:var(--panel);border:1px solid var(--edge);border-radius:12px}
+.studio{display:grid;grid-template-columns:minmax(0,1fr) clamp(368px,29vw,432px);gap:14px;align-items:stretch}
+.panel{min-width:0;background:var(--panel);border:1px solid var(--edge);border-radius:13px;box-shadow:var(--shadow)}
 .panelHead{height:60px;border-bottom:1px solid var(--edge);padding:0 19px}
 .panelHead h2 .lucide{color:var(--accent)}
 .empty{justify-content:center;flex-direction:column;min-height:180px;text-align:center;color:var(--muted);padding:24px}
@@ -250,7 +250,7 @@ body:has(dialog[open]){overflow:hidden}
 }
 @media(max-width:900px){
  main{padding:12px 10px 0}
- .studio{grid-template-columns:1fr}
+ .studio{grid-template-columns:minmax(0,1fr);gap:12px}
  .strategy{grid-column:auto;grid-row:auto}
  .editor{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
  .sizing{margin:0}
@@ -310,6 +310,32 @@ body:has(dialog[open]){overflow:hidden}
  .switch button{padding:6px}
  .rule{gap:4px;grid-template-columns:minmax(0,1fr) 46px 20% 24px}
  .rule select{font-size:12px;padding-left:6px}
+}
+@media(min-width:901px) and (max-height:850px){
+ .studioHeader{height:54px}
+ .studioIntro{margin-block:-8px 6px}
+ .studio{gap:12px}
+ .strategy .panelHead{height:50px}
+ .strategy .editor{padding-block:12px}
+ .strategy .sizing{margin-top:10px}
+ .strategy .conditions{margin-top:10px;padding-top:10px;gap:6px}
+ .strategy .conditions .row{margin-bottom:0}
+ .strategy .rule :is(input,select){height:32px;padding-block:5px}
+ .strategy .runArea{padding-block:8px 12px}
+ .strategy .runActions{margin-top:6px}
+ .strategy .runActions button{padding-block:10px}
+ .results .tabs{height:40px}
+ .results .stats{padding-block:10px}
+ .results .model{padding-block:6px}
+}
+@media(min-width:901px) and (max-height:750px){
+ .studioIntro{margin-block:-12px 2px}
+ .strategy .panelHead{height:46px}
+ .strategy .editor{padding-block:10px}
+ .strategy label{gap:4px}
+ .strategy label input{height:32px;padding-block:5px}
+ .strategy .conditions{margin-top:8px;padding-top:8px;gap:5px}
+ .strategy .runArea .row button{padding-block:2px}
 }
 @media(scripting:none){
  main .studio,.studioHeader nav,.studioHeader button,.studioIntro .tryAgent{display:none}
