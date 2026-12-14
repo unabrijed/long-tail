@@ -2,7 +2,7 @@
 
 **A Solana strategy studio for traders, Claude Code and Codex.** Test rules on CoinGecko candles, follow a trader, compare live paper performance and let your agent replay the evidence. Bots and automatic copies use virtual balances. A separate Jupiter swap screen uses real tokens and asks for a new wallet approval every time.
 
-Run the [15-minute example](https://tradebonsai.vercel.app/#demo-15m) without signing in. Create an account to save it in [Portfolio](https://tradebonsai.vercel.app/#portfolio), or browse [Traders](https://tradebonsai.vercel.app/#traders) to see published strategies. The [local workspace preview](#try-the-workspaces-locally) includes three fictional traders for testing paper copies.
+Run the [15-minute example](https://tradebonsai.vercel.app/#demo-15m) without signing in. Sign in by email to save it in [Portfolio](https://tradebonsai.vercel.app/#portfolio), or browse [Traders](https://tradebonsai.vercel.app/#traders) to see published strategies. Try the [three example strategies](docs/strategies/README.md) on the same SOL/USDC candles. The [local workspace preview](#try-the-workspaces-locally) includes three fictional traders for testing paper copies.
 
 [Try the agent](https://tradebonsai.vercel.app/#agent) · [Open Studio](https://tradebonsai.vercel.app) · [Backtesting guide](https://tradebonsai.vercel.app/guide) · [Data by CoinGecko API](https://www.coingecko.com/en/api)
 
@@ -68,7 +68,9 @@ See [AGENTS.md](AGENTS.md) for a map of the codebase, test commands and the boun
 
 Set `COINGECKO_API_KEY` in the root `.env` to a server-side key with access to the Pro onchain endpoints.
 
-To enable email onboarding and swaps, set the public `PRIVY_APP_ID` in the API environment. Leave `PRIVY_APP_SECRET` blank. Keep email login enabled in the [Privy dashboard](https://dashboard.privy.io) and allow your exact application origins. Privy handles email codes. The app requests an [embedded Solana wallet on login](https://docs.privy.io/basics/react/advanced/automatic-wallet-creation). External Wallet Standard sign-in also works without Privy. See [release checks](docs/release.md) for setup and validation.
+For passwordless sign-in, enable [Privy email codes](https://docs.privy.io/authentication/user-authentication/login-methods/email), allow the exact website origins in the [dashboard](https://dashboard.privy.io) and set `PRIVY_EMAIL_APP_ID` on the API. Leave `PRIVY_APP_ID` and `PRIVY_APP_SECRET` empty for email-only access. The API verifies Privy’s signed access token and creates a Bonsai session. It stores a hash of the app ID and Privy user ID. Email sign-in requires no wallet, signature, handle selection or password.
+
+For optional wallet creation and real swaps, `PRIVY_APP_ID` also supplies the email app ID when `PRIVY_EMAIL_APP_ID` is empty. External Wallet Standard sign-in works independently. See [release checks](docs/release.md).
 
 ### Try the workspaces locally
 
@@ -84,7 +86,7 @@ Open the [local leaderboard](http://127.0.0.1:3148/#leaderboard). Open a strateg
 
 For a one-account walkthrough, open [Live](http://127.0.0.1:3148/#live), select Moss’s **Measured entries** and choose **Copy paper trades**. Enter a virtual budget and check **Portfolio → Copies**. Moss begins tracking at launch. It can take several new five-minute closes for a signal and fill to appear. Until then, look under **Awaiting a rank**.
 
-The command builds the web app and starts it with a paper worker and a temporary PostgreSQL server on loopback. It reads only the CoinGecko key and optional Privy App ID from the root `.env` or shell. It ignores existing database settings and operator tokens. **Ctrl+C discards the preview database**, including its accounts, strategies and bots. A Privy wallet and any confirmed on-chain activity persist independently. Use an unfunded test wallet and stop at a quote when testing.
+The command builds the web app and starts it with a paper worker and a temporary PostgreSQL server on loopback. It reads only the CoinGecko key and optional public Privy app IDs from the root `.env` or shell. It ignores existing database settings and operator tokens. **Ctrl+C discards the preview database**, including its accounts, strategies and bots. A Privy wallet and any confirmed on-chain activity persist independently. Use an unfunded test wallet and stop at a quote when testing.
 
 ### Run individual services
 
@@ -102,7 +104,7 @@ Accounts work without an operator token. To keep the original operator workspace
 
 The links below use the [local setup](#local-setup) so you can test publishing and copying with disposable accounts. On the [public site](https://tradebonsai.vercel.app/), published strategies and profiles are visible to other visitors.
 
-1. Open [Studio locally](http://localhost:3000/#demo-15m). Select **Save run** and create a handle and password. The server recalculates the result from CoinGecko and checks the input hash. Refresh if the rolling window changed.
+1. Open [Studio locally](http://localhost:3000/#demo-15m). Select **Save run** and sign in. With Privy configured, enter your email and the code sent to your inbox. Without Privy, create a local account with a handle and password. The server recalculates the result from CoinGecko and checks the input hash. Refresh if the rolling window changed.
 2. Open **Portfolio → Strategies**. You can also save rules before running a simulation. A change to the rules, strategy name, pool or interval creates a separate version. Reopening the same version updates its default date selection. **Backtests** keeps the last 100 explicitly saved runs. Reopening a rolling range fetches the current window.
 3. Select **Edit profile** to choose a display name and bio. **Publish** shares those details, your handle, strategy rules, market, interval and a new benchmark. Bots, saved runs and credentials stay private. **Unpublish** removes the public listing and shared link. It cannot recall independent copies.
 4. In a separate browser profile, open [Traders](http://localhost:3000/#traders). Pick a trader, inspect their entry and exit conditions, then **Try in Studio** without signing in. **Clone strategy** saves an independent copy in the second account. Neither action starts a bot.
@@ -123,7 +125,7 @@ A copy mirrors only future simulated fills. A $500 budget takes 5% of the source
 
 ### Wallet-approved swaps
 
-**Studio → Swap** opens the selected pair on Solana mainnet when the deployment has a database, CoinGecko key and Privy App ID. Connect the wallet linked to your account. Confirm both mint addresses. A quote sends the public address, mints and exact input to [Jupiter Build](https://developers.jup.ag/docs/swap/build) and checks the network through the [Privy Solana RPC configuration](https://docs.privy.io/basics/react/advanced/configuring-solana-networks). Jupiter can route across different pools from the historical chart.
+**Studio → Swap** opens the selected pair on Solana mainnet when the deployment has a database, CoinGecko key and `PRIVY_APP_ID`. Connect the wallet linked to your account. Confirm both mint addresses. A quote sends the public address, mints and exact input to [Jupiter Build](https://developers.jup.ag/docs/swap/build) and checks the network through the [Privy Solana RPC configuration](https://docs.privy.io/basics/react/advanced/configuring-solana-networks). Jupiter can route across different pools from the historical chart.
 
 The browser verifies the supported Jupiter v6 exact-input instructions and wallet accounts, compiles the transaction against on-chain address tables, simulates the resulting balances and displays the minimum received, fees and any account deposit. Slippage is limited to 0.50%. Quotes expire after 30 seconds. Unsupported routes, an existing wrapped SOL account that would be closed, or insufficient funds prevent approval. A rate limit or a failed simulation requires a new quote.
 
@@ -133,9 +135,11 @@ Swaps spend real tokens. Approve only after reviewing the full wallet prompt. Th
 
 Each handle owns up to 20 bots, 20 active agent tokens and 100 saved strategies. A bot’s cash and last marked positions count toward portfolio equity even while it is paused or stopped. Deleting a stopped bot removes that balance and its decisions. Deleting a strategy removes its saved runs and public listing. It leaves bot and credential snapshots intact.
 
-Handles are permanent. Profiles appear in public discovery while a strategy is published. Under **Wallet & recovery**, link a wallet to a password account or store a one-time backup code in your password manager. Wallet login uses a site-bound, single-use signed message valid for five minutes. **Change password** signs out other sessions and clears the backup code. A session lasts at most 14 days.
+Email accounts receive a permanent handle automatically. Sign in with the same email to reopen the workspace. Set a display name in **Edit profile**. Your profile is public only while you have a published strategy. A session lasts at most 14 days.
 
-**Forgot password?** accepts a handle, backup code and new password. It revokes all sessions and agent keys, consumes the code and unlinks the old wallet. Sign in again and save a new code. This recovers only the Bonsai workspace. Email codes for a Privy wallet are managed by Privy. Bonsai cannot recover a lost wallet or its funds.
+For an existing wallet or password account, use **Other sign-in options** and your original method. A matching handle never links an email to a previous account. Under **Wallet & recovery**, link a wallet to a password account or save a one-time backup code. Wallet login uses a site-bound, single-use signed message valid for five minutes. **Change password** signs out other sessions and clears the backup code.
+
+**Forgot password?** accepts a handle, backup code and new password. It revokes all sessions and agent keys, consumes the code and unlinks the old wallet. Sign in again and save a new code. This recovers only the Bonsai workspace. For an email-only account, restore access to the original inbox through your email provider. Bonsai cannot recover a lost wallet or its funds.
 
 Passwords use salted scrypt. The database stores hashes of opaque session identifiers and issued tokens. HTTPS deployments use host-only Secure, HttpOnly, SameSite=Strict cookies. Browser writes check the configured origin and the active handle. A supplied bearer credential always uses its own permissions. Only issued agent credentials can call private MCP. See the [OWASP password storage](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html), [session management](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html) and [CSRF prevention](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html) guidance.
 
@@ -215,6 +219,6 @@ Edit the [backtesting answers](apps/web/app/guide/content.js) or [agent answers]
 
 The [production site](https://tradebonsai.vercel.app) serves the shared Fastify API through the Next.js Node runtime under `/api`. [Health](https://tradebonsai.vercel.app/api/health) reports database connectivity and the latest worker heartbeat. A push to `sacred` deploys the site and API together. The existing `@tailsmith` package names and `TAILSMITH_*` variables are retained for compatibility.
 
-- **Vercel** uses `apps/web` as its root and always calls same-origin `/api`. Set `WEB_ORIGIN` and `SITE_URL` to the production origin. Supply the public `PRIVY_APP_ID` to enable email onboarding and swaps. Store the CoinGecko key, optional operator token, database URL and TLS configuration as server-only secrets. Use inline `DATABASE_SSL_CA` for hosted services. The Next.js route never runs migrations or starts a worker. A branch preview needs its own database, migration, provider credentials and worker. Browser writes on previews accept the deployment and branch URLs from Vercel.
+- **Vercel** uses `apps/web` as its root and always calls same-origin `/api`. Set `WEB_ORIGIN` and `SITE_URL` to the production origin. Set `PRIVY_EMAIL_APP_ID` for email codes. Only set `PRIVY_APP_ID` to additionally enable Privy wallets and real swaps. Store the CoinGecko key, optional operator token, database URL and TLS configuration as server-only secrets. Use inline `DATABASE_SSL_CA` for hosted services. The Next.js route never runs migrations or starts a worker. A branch preview needs its own database, migration, provider credentials and worker. Browser writes on previews accept the deployment and branch URLs from Vercel.
 - **Railway** hosts PostgreSQL and the persistent paper worker. The worker uses `yarn start` with `TAILSMITH_SERVICE=worker`, the private database connection, TLS configuration and CoinGecko key. Run migrations before first use. A separate API process is also supported with `TAILSMITH_SERVICE=api`. Its routes start at `/` without the Vercel prefix.
 - **Release checks** include `node scripts/verify-demo.mjs`, a recent worker heartbeat, `/api/v1/pools?q=JUP`, a full 30-day history and a scoped MCP backtest. A 31-day request must return HTTP 400. Check all three public pages, share cards, the sitemap, robots rules and Markdown files on the canonical domain.

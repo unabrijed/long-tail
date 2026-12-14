@@ -73,16 +73,16 @@ export const questions = [
     topic: 'Private workspace',
     question: 'Do I need an account to test a strategy?',
     answer:
-      'Anyone can use Studio, browse published strategies and run the public agent demo. An account lets you save rules, track paper balances and connect an agent. Use a password, a compatible Solana wallet or, where configured, email through Privy. Save run keeps your rules and a server-checked backtest in Portfolio. Reopening a rolling period uses the latest candles.',
+      'Anyone can use Studio, browse published strategies and run the public agent demo. Sign in to save rules, track paper balances and connect an agent. Save run keeps your rules and a server-checked backtest in Portfolio. Reopening a rolling period uses the latest candles.',
   },
   {
     id: 'recovery',
     topic: 'Sign-in and recovery',
     question: 'How do I sign in and recover my account?',
     answer: [
-      'Choose Continue with email to verify a code through Privy and open an embedded Solana wallet. You can also connect an existing wallet. For a new account, choose a public handle. Approve the site-specific sign-in message. It does not authorize a payment.',
-      'If you already use a password, link your wallet under Wallet & recovery. Use that screen to create a one-time backup code and save it in a password manager.',
-      'If locked out, select Forgot password? and enter your handle and backup code. A reset clears existing sessions, agent keys and wallet sign-in. It restores only your Bonsai account. Wallet recovery stays with your wallet provider.',
+      'Select Sign in, enter your email and choose Continue with email. Enter the six-digit code from Privy. Bonsai assigns a handle on your first visit. You need no password or wallet signature. Use the same email each time to return to your saved strategies.',
+      'If you used a wallet or password before, select Other sign-in options and use your original method. Signing in by email creates a separate profile unless that email already has a Bonsai workspace. Your public handle and display name never need to contain your email address.',
+      'For email access, recover your inbox through your email provider. For wallet or password accounts, save a one-time backup code under Wallet & recovery. To use it, choose Use an existing password, then Forgot password? A reset clears sessions, agent keys and wallet sign-in. It cannot restore a wallet or its funds.',
     ],
   },
   {
