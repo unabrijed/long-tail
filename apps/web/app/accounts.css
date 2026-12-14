@@ -142,9 +142,8 @@
 }
 .accountDialog {
   background: var(--panel);
-  border: 1px solid var(--outline);
+  border: 1px solid var(--edge);
   width: 424px;
-  box-shadow: 0 22px 85px #0009;
 }
 .accountDialog > div {
   padding: 22px;
@@ -154,15 +153,16 @@
 .workspaceHeading h1,
 .publicProfile h1,
 .publicDetail h1 {
-  color: #f4f2e7;
-  font:
-    500 clamp(32px, 4vw, 44px)/1.1 Georgia,
-    serif;
-  letter-spacing: -0.045em;
+  color: var(--text);
+  font-size: clamp(27px, 3.4vw, 36px);
+  font-weight: 650;
+  line-height: 1.17;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
   margin: 8px 0;
 }
 .accountDialog .row h2 {
-  font-size: 28px;
+  font-size: 22px;
   margin: 0;
 }
 .accountDialog .row button {
@@ -212,9 +212,9 @@
   margin-top: 20px;
 }
 .accountDialog .danger {
-  background: #581f27;
-  color: #ffd6d9;
-  border: 1px solid #8a414d;
+  background: var(--red);
+  color: var(--on-accent);
+  border: 1px solid transparent;
 }
 .dialogLinks button {
   padding: 8px;
@@ -648,7 +648,8 @@
     color: #c8f9cf;
   }
   .accountDialog .danger:hover:enabled {
-    background: #71303a;
+    color: var(--on-accent);
+    background: #a52539;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
