@@ -38,12 +38,21 @@ function Mint({ token, side }) {
   );
 }
 
-function Outcome({ result, rpc, done }) {
-  const { signature, status } = result;
-  const [state, setState] = useState(status);
+// Keep a receipt across navigation and refresh, including an ambiguous network
+// timeout. Only the public signature is needed to check status again.
+function receiptFor(wallet) {
+  if (!wallet) return null;
+  try {
+    const signature = sessionStorage.getItem('bonsai:swap:' + wallet);
+    if (/^[1-9A-HJ-NP-Za-km-z]{64,88}$/.test(signature)) return signature;
+  } catch {}
+  return null;
+}
+
+function Outcome({ signature, rpc, done }) {
+  const [state, setState] = useState('pending');
   const [attempt, refresh] = useState(0);
   useEffect(() => {
-    if (status === 'submitting') return;
     let timer,
       tries = 0;
     const controller = new AbortController();
@@ -53,16 +62,17 @@ function Outcome({ result, rpc, done }) {
       if (next === 'pending' && ++tries < 12) timer = setTimeout(read, 2500);
       else setState(next === 'pending' ? 'unknown' : next);
     }
-    setState(status);
+    setState('pending');
     read();
     return () => {
       controller.abort();
       clearTimeout(timer);
     };
-  }, [status, signature, attempt, rpc]);
+  }, [signature, attempt, rpc]);
   const complete = state === 'confirmed' || state === 'failed';
   return (
-    <div className="swapOutcome" role="status">
+    <div className="panel swapCard swapOutcome" role="status">
+      <small>Latest submission from this wallet in this tab</small>
       <h2>
         {state === 'confirmed' ? (
           <>
@@ -93,9 +103,14 @@ function Outcome({ result, rpc, done }) {
         </button>
       ) : (
         state === 'unknown' && (
-          <button className="outline" onClick={() => refresh((n) => n + 1)}>
-            <RefreshCw /> Check status
-          </button>
+          <div className="actions">
+            <button className="outline" onClick={() => refresh((n) => n + 1)}>
+              <RefreshCw /> Check status
+            </button>
+            <button className="outline" onClick={done}>
+              I checked this signature
+            </button>
+          </div>
         )
       )}
     </div>
@@ -184,7 +199,7 @@ function Review({ quote, input, output, busy, request, submit }) {
   );
 }
 
-function Form({ pair, linked, rpc, security }) {
+function Form({ pair, linked, rpc, security, submitted }) {
   const { api, open } = useSession();
   const { wallet, active } = useWallet();
   const [reverse, setReverse] = useState(false);
@@ -192,7 +207,6 @@ function Form({ pair, linked, rpc, security }) {
   const [quote, setQuote] = useState(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState('');
-  const [result, setResult] = useState(null);
   const lifecycle = useRef(null);
   const lock = useRef(false);
   const [input, output] = reverse ? [pair.quote, pair.base] : [pair.base, pair.quote];
@@ -245,16 +259,12 @@ function Form({ pair, linked, rpc, security }) {
     lock.current = true;
     setBusy('Awaiting approval');
     try {
-      const receipt = await quote.approve({
+      await quote.approve({
         wallet,
         active: () => active(wallet) && !lifecycle.current.signal.aborted,
         verifyAccount,
-        onSubmit: (signature) => {
-          setBusy('Submitting');
-          setResult({ signature, status: 'submitting' });
-        },
+        onSubmit: submitted,
       });
-      setResult(receipt);
     } catch (e) {
       setQuote(null);
       setError(e instanceof SwapError ? e.message : 'Could not verify your approval. Nothing was submitted.');
@@ -270,103 +280,85 @@ function Form({ pair, linked, rpc, security }) {
           <h2>Swap tokens</h2>
           <span className="realLabel">Real funds</span>
         </div>
-        {result ? (
-          <Outcome
-            result={result}
-            rpc={rpc}
-            done={() => {
-              reset();
-              setResult(null);
-            }}
-          />
+        <div className="swapField">
+          <label htmlFor="swap-amount">You pay</label>
+          <div>
+            <input
+              id="swap-amount"
+              type="text"
+              autoComplete="off"
+              inputMode="decimal"
+              placeholder="0"
+              maxLength={40}
+              disabled={!!busy}
+              value={value}
+              onChange={(e) => reset(e.target.value)}
+            />
+            <strong>
+              <TokenIcon name={input.symbol} />
+              {input.symbol}
+            </strong>
+          </div>
+          {quote && <small>Available {amount(quote.balance, input)}</small>}
+        </div>
+        <button
+          type="button"
+          className="swapFlip"
+          disabled={!!busy}
+          aria-label="Reverse swap direction"
+          onClick={() => {
+            reset();
+            setReverse(!reverse);
+          }}
+        >
+          <ArrowDownUp />
+        </button>
+        <div className="swapField">
+          <small>You receive · Estimate</small>
+          <div>
+            <output aria-label="Estimated output">
+              {quote ? displayAmount(quote.expected, output.decimals) : '—'}
+            </output>
+            <strong>
+              <TokenIcon name={output.symbol} />
+              {output.symbol}
+            </strong>
+          </div>
+        </div>
+        {linked ? (
+          <>
+            <WalletChoice disabled={!!busy} />
+            {wallet && wallet.address !== linked && (
+              <p role="alert">Connect the wallet linked to this account.</p>
+            )}
+            {wallet && !wallet.signTransaction && (
+              <p role="alert">This wallet cannot sign Solana transactions.</p>
+            )}
+            {ready &&
+              (quote ? (
+                <Review
+                  quote={quote}
+                  input={input}
+                  output={output}
+                  busy={busy}
+                  request={request}
+                  submit={submit}
+                />
+              ) : (
+                <ActionButton className="primary" pending={busy} disabled={!value.trim()} onClick={request}>
+                  Get live quote
+                </ActionButton>
+              ))}
+          </>
         ) : (
           <>
-            <div className="swapField">
-              <label htmlFor="swap-amount">You pay</label>
-              <div>
-                <input
-                  id="swap-amount"
-                  type="text"
-                  autoComplete="off"
-                  inputMode="decimal"
-                  placeholder="0"
-                  maxLength={40}
-                  disabled={!!busy}
-                  value={value}
-                  onChange={(e) => reset(e.target.value)}
-                />
-                <strong>
-                  <TokenIcon name={input.symbol} />
-                  {input.symbol}
-                </strong>
-              </div>
-              {quote && <small>Available {amount(quote.balance, input)}</small>}
-            </div>
-            <button
-              type="button"
-              className="swapFlip"
-              disabled={!!busy}
-              aria-label="Reverse swap direction"
-              onClick={() => {
-                reset();
-                setReverse(!reverse);
-              }}
-            >
-              <ArrowDownUp />
+            <p>Link a wallet to your account before getting a quote.</p>
+            <button className="outline" onClick={() => open('security')}>
+              <Wallet /> Wallet &amp; recovery
             </button>
-            <div className="swapField">
-              <small>You receive · Estimate</small>
-              <div>
-                <output aria-label="Estimated output">
-                  {quote ? displayAmount(quote.expected, output.decimals) : '—'}
-                </output>
-                <strong>
-                  <TokenIcon name={output.symbol} />
-                  {output.symbol}
-                </strong>
-              </div>
-            </div>
-            {linked ? (
-              <>
-                <WalletChoice disabled={!!busy} />
-                {wallet && wallet.address !== linked && (
-                  <p role="alert">Connect the wallet linked to this account.</p>
-                )}
-                {wallet && !wallet.signTransaction && (
-                  <p role="alert">This wallet cannot sign Solana transactions.</p>
-                )}
-                {ready &&
-                  (quote ? (
-                    <Review
-                      quote={quote}
-                      input={input}
-                      output={output}
-                      busy={busy}
-                      request={request}
-                      submit={submit}
-                    />
-                  ) : (
-                    <ActionButton
-                      className="primary"
-                      pending={busy}
-                      disabled={!value.trim()}
-                      onClick={request}
-                    >
-                      Get live quote
-                    </ActionButton>
-                  ))}
-              </>
-            ) : (
-              <>
-                <p>Link a wallet to your account before getting a quote.</p>
-                <button className="outline" onClick={() => open('security')}>
-                  <Wallet /> Wallet &amp; recovery
-                </button>
-              </>
-            )}
-            {error && <p role="alert">{error}</p>}
           </>
         )}
+        {error && <p role="alert">{error}</p>}
       </section>
       <section className="swapDetails">
         <h2>
@@ -395,36 +387,55 @@ function Form({ pair, linked, rpc, security }) {
   );
 }
 
-function Connected({ pool, appId }) {
-  const { dialogOpen } = useSession();
+function WalletSwap({ pool, rpc, linked, security }) {
   const { wallet } = useWallet();
-  const rpc = useMemo(() => mainnet(appId).rpc, [appId]);
-  const security = useResource(!dialogOpen && '/v1/account/security');
-  const pair = useResource('/v1/swap/market?pool=' + pool);
-  if (pair.error || security.error)
+  const [receipt, setReceipt] = useState(() => receiptFor(linked));
+  const pair = useResource(!receipt && '/v1/swap/market?pool=' + pool);
+  function submitted(signature) {
+    try {
+      sessionStorage.setItem('bonsai:swap:' + linked, signature);
+    } catch {}
+    setReceipt(signature);
+  }
+  function done() {
+    try {
+      sessionStorage.removeItem('bonsai:swap:' + linked);
+    } catch {}
+    setReceipt(null);
+  }
+  if (receipt) return <Outcome signature={receipt} rpc={rpc} done={done} />;
+  if (pair.error)
     return (
       <p role="alert">
-        {pair.error || security.error}
-        <button
-          onClick={() => {
-            pair.refresh();
-            security.refresh();
-          }}
-        >
-          Retry
-        </button>
+        {pair.error} <button onClick={pair.refresh}>Retry</button>
       </p>
     );
-  if (!security.data || !pair.data) return <Loading>Checking wallet and market</Loading>;
+  if (!pair.data) return <Loading>Checking market</Loading>;
   return (
     <Form
       key={wallet?.address || 'none'}
       pair={pair.data}
-      linked={security.data.wallet}
+      linked={linked}
       security={security}
       rpc={rpc}
+      submitted={submitted}
     />
   );
+}
+
+function Connected({ pool, appId }) {
+  const { dialogOpen } = useSession();
+  const rpc = useMemo(() => mainnet(appId).rpc, [appId]);
+  const security = useResource(!dialogOpen && '/v1/account/security');
+  if (security.error)
+    return (
+      <p role="alert">
+        {security.error} <button onClick={security.refresh}>Retry</button>
+      </p>
+    );
+  if (!security.data) return <Loading>Checking wallet</Loading>;
+  const linked = security.data.wallet;
+  return <WalletSwap key={linked} pool={pool} rpc={rpc} linked={linked} security={security} />;
 }
 
 export default function Swap({ pool, navigate, choose }) {

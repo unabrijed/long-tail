@@ -15,6 +15,7 @@ test('Solana sign-in, backup recovery, and a separate wallet confirmation per Ju
   page.on('pageerror', (e) => errors.push(e.message));
   const f = await installWallet(page);
   let quotes = 0;
+  let confirmed = false;
   await page.route('**/*', async (route) => {
     const request = route.request();
     const url = new URL(request.url());
@@ -34,6 +35,11 @@ test('Solana sign-in, backup recovery, and a separate wallet confirmation per Ju
     }
     if (url.hostname === 'solana-mainnet.rpc.privy.systems') {
       const { id, method, params } = request.postDataJSON();
+      if (method === 'getSignatureStatuses' && !confirmed)
+        return route.fulfill({
+          headers,
+          json: { jsonrpc: '2.0', id, result: { context: { slot: 1 }, value: [null] } },
+        });
       return route.fulfill({ headers, json: { jsonrpc: '2.0', id, result: f.answer(method, params) } });
     }
     return route.abort();
@@ -119,12 +125,26 @@ test('Solana sign-in, backup recovery, and a separate wallet confirmation per Ju
   await page.getByRole('checkbox').check();
   page.once('dialog', (prompt) => prompt.accept());
   await button(page, 'Review in wallet').click();
+  const outcome = page.locator('.swapOutcome');
+  await expect(outcome).toContainText('Confirming on Solana');
+  const signature = await outcome.locator('code').innerText();
+  await expect.poll(() => f.state.broadcasts).toBe(1);
+  await account.click();
+  await button(dialog(page), 'Close').click();
+  await expect(outcome).toContainText(signature);
+  await expect(button(page, 'Get live quote')).toHaveCount(0);
+  confirmed = true;
+  await page.reload();
+  await expect(outcome).toContainText(signature);
   await expect(page.locator('.swapOutcome')).toContainText('Confirmed on Solana');
   expect(quotes).toBe(3);
   expect(f.state.broadcasts).toBe(1);
   expect(f.state.signatures).toBe(1);
   await button(page, 'New swap').click();
   await expect(input).toHaveValue('');
+  expect(
+    await page.evaluate((address) => sessionStorage.getItem('bonsai:swap:' + address), f.owner),
+  ).toBeNull();
   await signout();
   await login();
   await button(dialog(page), 'Forgot password?').click();

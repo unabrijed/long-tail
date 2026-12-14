@@ -2,9 +2,7 @@
 
 **A Solana strategy studio for traders, Claude Code and Codex.** Test rules on CoinGecko candles, follow a trader, compare live paper performance and let your agent replay the evidence. Bots and automatic copies use virtual balances. A separate Jupiter swap screen uses real tokens and asks for a new wallet approval every time.
 
-This branch contains the account, community and swap features. The hosted links below point to the public AI Agents demo. To try the full branch before release, use the [local workspace preview](#try-the-workspaces-locally).
-
-This branch adds personal accounts and public strategy sharing. The links below point to the existing release on `sacred`. Use the [local preview](#try-the-workspaces-locally) to try the new [trader workflow](#trader-workflow) before rollout.
+Hosted links point to the public AI Agents demo on `sacred`. Use the [local workspace preview](#try-the-workspaces-locally) to try the [trader workflow](#trader-workflow), accounts, live paper copies and wallet swaps on this branch.
 
 [Try the agent](https://tailsmith.vercel.app/#agent) · [Open Studio](https://tailsmith.vercel.app) · [Backtesting guide](https://tailsmith.vercel.app/guide) · [Data by CoinGecko API](https://www.coingecko.com/en/api)
 
@@ -80,6 +78,8 @@ yarn preview:workspaces --examples
 
 Open the [local leaderboard](http://127.0.0.1:3148/#leaderboard). Open a strategy, select **Clone strategy** and create your own account. The copy is private. The three example accounts use CoinGecko candles and the same scoring API as any other trader. Omit `--examples` to start empty.
 
+For a one-account walkthrough, open [Live](http://127.0.0.1:3148/#live), select Moss’s **Measured entries** and choose **Copy paper trades**. Enter a virtual budget and check **Portfolio → Copies**. Moss begins tracking at launch. It can take several new five-minute closes for a signal and fill to appear. Until then, look under **Awaiting a rank**.
+
 The command builds the web app and starts it with a paper worker and a temporary PostgreSQL server on loopback. It reads only the CoinGecko key and optional Privy App ID from the root `.env` or shell. It ignores existing database settings and operator tokens. **Ctrl+C discards the preview database**, including its accounts, strategies and bots. A Privy wallet and any confirmed on-chain activity persist independently. Use an unfunded test wallet and stop at a quote when testing.
 
 ### Run individual services
@@ -121,7 +121,7 @@ A copy mirrors only future simulated fills. A $500 budget takes 5% of the source
 
 The browser verifies the supported Jupiter v6 exact-input instructions and wallet accounts, compiles the transaction against on-chain address tables, simulates the resulting balances and displays the minimum received, fees and any account deposit. Slippage is limited to 0.50%. Quotes expire after 30 seconds. Unsupported routes, an existing wrapped SOL account that would be closed, or insufficient funds prevent approval. A rate limit or a failed simulation requires a new quote.
 
-Swaps spend real tokens. Approve only after reviewing the full wallet prompt. The browser checks the returned message, signature, linked wallet and session before a single submission. If the result is unclear, inspect the signature on Solana Explorer before trying again. The server never receives a wallet key or signed transaction. Agent tokens, backtests, bots, following and paper copying have no swap execution path.
+Swaps spend real tokens. Approve only after reviewing the full wallet prompt. The browser checks the returned message, signature, linked wallet and session before a single submission. When session storage is available, the tab keeps the public signature for that wallet until you dismiss the receipt or close the tab. Returning checks the status without submitting again. If the result is unclear, inspect the signature on Solana Explorer before trying again. The server never receives a wallet key or signed transaction. Agent tokens, backtests, bots, following and paper copying have no swap execution path.
 
 ### Account boundaries
 

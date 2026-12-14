@@ -107,7 +107,7 @@ export const questions = [
     answer: [
       'On a deployment with swaps enabled, select a pool in Studio, then Swap. Sign in and connect the wallet linked to your account. Compare both mint addresses with the assets you intend to exchange. Token symbols can repeat.',
       'Enter an amount and select Get live quote. Jupiter may route through other pools. The price can differ from a historical close. Review the minimum received, 0.50% slippage limit, network fee and any account deposit. You need real tokens and SOL for fees.',
-      'Check the details and select Review in wallet. Each transaction needs a separate signature. If the status is uncertain, check the signature in Solana Explorer before trying again. Agents, bots and paper copies have no ability to approve or submit a swap.',
+      'Check the details and select Review in wallet. Each transaction needs a separate signature. If the status is uncertain, check the signature in Solana Explorer before trying again. When session storage is available, reopening Swap in the same tab restores the receipt and checks the status without resubmitting. Agents, bots and paper copies cannot approve or submit a swap.',
     ],
   },
   {

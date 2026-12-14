@@ -45,7 +45,7 @@ async function freePort(port) {
   return selected;
 }
 
-async function example(displayName, strategy, timeframe, signal) {
+async function example(displayName, strategy, timeframe, signal, track = false) {
   const handle = displayName.toLowerCase() + '_demo';
   const headers = { origin, 'content-type': 'application/json', 'x-bonsai-user': handle };
   async function post(path, body) {
@@ -73,6 +73,7 @@ async function example(displayName, strategy, timeframe, signal) {
     timeframe,
   });
   await post('library/' + saved.id + '/publish', {});
+  if (track) await post('library/' + saved.id + '/live', {});
   await post('account/logout', {});
 }
 
@@ -189,7 +190,7 @@ try {
   if (args.includes('--examples')) {
     console.log('Publishing three local examples using CoinGecko candles…');
     await example('River', template, '15m', signal);
-    await example('Moss', { ...template, name: 'Measured entries', orderUsd: 50 }, '5m', signal);
+    await example('Moss', { ...template, name: 'Measured entries', orderUsd: 50 }, '5m', signal, true);
     await example('Cedar', { ...template, name: 'Hourly reversals', orderUsd: 200 }, '1h', signal);
   }
   if (staging) {
@@ -198,6 +199,8 @@ try {
     setTimeout(() => controller.abort(), 45 * 60 * 1000).unref();
   } else {
     console.log('\nOpen ' + origin + (args.includes('--examples') ? '/#leaderboard' : '/'));
+    if (args.includes('--examples'))
+      console.log('Follow Moss and copy future paper fills at ' + origin + '/#live');
     console.log('Press Ctrl+C to stop and discard this preview database.\n');
   }
   signal.throwIfAborted();
