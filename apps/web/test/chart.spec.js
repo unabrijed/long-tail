@@ -31,6 +31,21 @@ test.afterEach(async ({ page }) => {
   expect(errors.get(page)).toEqual([]);
 });
 
+test('Studio opens in light mode with the default strategy actions in view', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await ready(page);
+  await page.evaluate(() => document.fonts.ready);
+  await expect(page.locator('html')).toHaveCSS('color-scheme', 'light');
+  const paper = 'rgb(255, 255, 255)';
+  await expect(page.locator('.chart')).toHaveCSS('background-color', paper);
+  await expect(page.getByLabel('Strategy name')).toHaveCSS('background-color', paper);
+  await expect(button(page, 'Run backtest')).toBeInViewport({ ratio: 1 });
+  await expect(button(page, 'Save run')).toBeInViewport({ ratio: 1 });
+  await button(page, 'Indicators').click();
+  await expect(page.locator('.indicatorOptions')).toHaveCSS('background-color', paper);
+});
+
 test('linked inspection, zoom, fills, fullscreen and refresh preserve the run', async ({ page }) => {
   await ready(page);
   const host = page.locator('.plotHost');
