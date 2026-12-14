@@ -37,6 +37,7 @@ for (const [path, image] of [
     expect(title).toContain('Solana');
     expect(description).toContain(path === '/' ? 'CoinGecko' : 'SOL/USDC');
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    await expect(meta('color-scheme')).toHaveAttribute('content', 'light');
     await expect(page.locator('h1')).toHaveCount(1);
     await expect(page.locator('h1')).toBeVisible();
     await expect(meta('robots')).toHaveAttribute('content', preview ? /noindex, nofollow/ : /^index, follow/);
@@ -182,6 +183,7 @@ test('browser and install icons resolve at their advertised sizes', async ({ pag
   expect(manifest.headers()['content-type']).toContain('application/manifest+json');
   const data = await manifest.json();
   expect(data).toMatchObject({ start_url: '/', short_name: 'Bonsai' });
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', data.theme_color);
   expect(data.icons.map((icon) => icon.sizes)).toEqual(expect.arrayContaining(['192x192', '512x512']));
   for (const icon of data.icons) {
     await png(request, icon.src, ...icon.sizes.split('x').map(Number));
