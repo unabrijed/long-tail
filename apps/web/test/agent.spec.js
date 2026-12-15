@@ -104,3 +104,72 @@ test('direct links replay the full UTC week and refuse the wrong history or pool
   await button(page, 'Fullscreen').click();
   await expect(page.locator('.expandedChart .dataCredit')).toBeVisible();
 });
+
+test('guided demo tests one change, traces the latest buy and transfers the run without fetching again', async ({
+  page,
+}) => {
+  const requests = [];
+  await page.route('**/v1/candles?**', (route) => {
+    requests.push(new URL(route.request().url()).searchParams.get('history'));
+    return route.fulfill({ json: { ...data, inputSha256: 'same' } });
+  });
+  await page.goto('/#demo');
+  await expect(page.locator('.guided canvas').first()).toBeVisible();
+  await button(page, 'Run baseline').click();
+  const table = page.getByRole('table', { name: 'Backtest results' });
+  const bars = candlesAt(candles, '15m');
+  const edited = structuredClone(template);
+  edited.entry.all[0].value = 35;
+  const run = backtest(edited, bars);
+  const usd = (n) => n.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
+  await expect(table).toContainText(usd(backtest(template, bars).summary.netPnl));
+  await button(page, '35').click();
+  await button(page, 'Compare runs').click();
+  await expect(table).toContainText('RSI < 35');
+  await expect(table).toContainText(usd(run.summary.netPnl));
+  await button(page, 'Show buy on chart').click();
+  const buy = run.fills.findLast((fill) => fill.side === 'buy');
+  const time = new Date(buy.time * 1000).toISOString().slice(0, 16).replace('T', ' ');
+  await expect(page.locator('.tradeCard.pinned')).toContainText(time);
+  await button(page, 'Try another threshold').click();
+  await expect(page.locator('.tradeCard.pinned')).toHaveCount(0);
+  await button(page, 'Compare runs').click();
+  await button(page, 'Open in Studio').click();
+  await expect(page.getByLabel('Entry 1 value')).toHaveValue('35');
+  await expect(page.locator('.model')).toContainText('672 × 15m');
+  await expect(page.locator('.stats')).toContainText(usd(run.summary.netPnl));
+  expect(requests).toEqual([demoHistory]);
+});
+
+test('practice mode is explicit, resettable and isolated from the Studio draft', async ({ page }) => {
+  await page.route('**/v1/pools?**', (route) => route.fulfill({ json: { pools: [] } }));
+  await page.route('**/v1/candles?**', (route) => {
+    const history = new URL(route.request().url()).searchParams.get('history');
+    return route.fulfill({ json: { ...data, history, candles: candles.slice(1) } });
+  });
+  await page.goto('/');
+  await page.getByLabel('Order size').fill('127');
+  await page.getByRole('link', { name: 'Guided demo' }).click();
+  await expect(page.getByRole('heading', { name: /complete week/ })).toBeVisible();
+  await button(page, 'Use practice data').click();
+  await expect(page.getByText(/Generated prices/)).toBeVisible();
+  await button(page, 'Run baseline').click();
+  await button(page, 'Compare runs').click();
+  await expect(button(page, 'Open in Studio')).toHaveCount(0);
+  for (const width of [1280, 841, 768, 390, 320]) {
+    await page.setViewportSize({ width, height: 800 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+  }
+  await button(page, 'Show buy on chart').click();
+  await expect(page.locator('.tradeCard.pinned')).toBeVisible();
+  await button(page, 'Try another threshold').click();
+  await button(page, '20').click();
+  await button(page, 'Compare runs').click();
+  await expect(page.getByText(/No buys filled/)).toBeVisible();
+  await expect(button(page, 'Show buy on chart')).toHaveCount(0);
+  await button(page, 'Start over').click();
+  await expect(button(page, 'Run baseline')).toBeVisible();
+  await expect(page.getByRole('table', { name: 'Backtest results' })).toHaveCount(0);
+  await button(page, 'Exit demo').click();
+  await expect(page.getByLabel('Order size')).toHaveValue('127');
+});

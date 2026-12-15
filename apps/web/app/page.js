@@ -1,4 +1,4 @@
-import { BookOpen, Terminal } from 'lucide-react';
+import { BookOpen, CirclePlay, Terminal } from 'lucide-react';
 import { introduction } from './guide/content';
 import { guide, pageMetadata, preview, studio } from './site';
 import { StructuredData } from './structured-data';
@@ -23,6 +23,9 @@ export default function Page() {
         <div className="studioIntro">
           <h1>Solana strategy studio</h1>
           <p>Backtest trading rules on up to 30 days of CoinGecko pool data.</p>
+          <a className="tryDemo" href="#demo">
+            <CirclePlay /> Guided demo
+          </a>
           <a className="tryAgent" href="#agent" title="Try the agent">
             <Terminal /> Try the agent
           </a>

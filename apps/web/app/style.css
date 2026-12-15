@@ -96,7 +96,8 @@ main{max-width:1860px;margin:auto;padding:14px 20px 0}
 .studioIntro p,.studioIntro a{font-size:13px}
 .studioIntro a{color:var(--secondary);margin-left:auto;min-height:34px;font-weight:500}
 .studioIntro .lucide{color:var(--muted);width:16px;height:16px}
-.studioIntro .tryAgent+a{margin-left:0}
+.studioIntro a+a{margin-left:0}
+.studioIntro .tryDemo,.studioIntro .tryDemo .lucide{color:var(--accent);font-weight:650}
 .dataCredit{font-size:12px;color:var(--muted);width:fit-content}
 .dataCredit:hover{color:var(--accent)}
 .expandedChart .dataCredit{margin:3px 15px 8px}
@@ -104,7 +105,7 @@ main{max-width:1860px;margin:auto;padding:14px 20px 0}
 .decisionSource{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}
 .studioIntro a:hover,.studioIntro a:hover .lucide{color:var(--accent)}
 body:has(.expandedChart) .studioIntro{visibility:hidden}
-@media(max-width:1000px){
+@media(max-width:1100px){
  .studioIntro p{display:none}
 }
 @media(max-width:900px){
@@ -116,8 +117,9 @@ body:has(.expandedChart) .studioIntro{visibility:hidden}
  .studioIntro .tryAgent+a{font-size:0;gap:0;width:32px;justify-content:center}
  .studioIntro .tryAgent+a svg{width:17px;height:17px}
 }
-@media(max-width:360px){
+@media(max-width:465px){
  .studioIntro .tryAgent{font-size:0;gap:0;width:32px;justify-content:center}
+ .studioIntro h1{flex:1;min-width:0;line-height:1.2}
 }
 .studio{display:grid;grid-template-columns:minmax(0,1fr) clamp(368px,29vw,432px);gap:14px;align-items:stretch}
 .panel{min-width:0;background:var(--panel);border:1px solid var(--edge);border-radius:13px;box-shadow:var(--shadow)}
@@ -342,7 +344,7 @@ body:has(dialog[open]){overflow:hidden}
  .strategy .runArea .row button{padding-block:2px}
 }
 @media(scripting:none){
- main .studio,.studioHeader nav,.studioHeader button,.studioIntro .tryAgent{display:none}
+ main .studio,.studioHeader nav,.studioHeader button,.studioIntro .tryAgent,.studioIntro .tryDemo{display:none}
  .studioIntro .tryAgent+a{font-size:12px;gap:5px;width:auto;margin-left:auto}
  .studioHeader{height:64px;padding-block:0;justify-content:space-between}
  .studioIntro p{display:block;order:1;width:100%}

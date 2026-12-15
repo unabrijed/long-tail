@@ -29,6 +29,9 @@ const BotConsole = dynamic(() => import('./workspace').then((module) => module.B
 const AgentConsole = dynamic(() => import('./agent').then((module) => module.AgentConsole), {
   loading: () => <Loading>Loading agent settings</Loading>,
 });
+const GuidedDemo = dynamic(() => import('./guided-demo'), {
+  loading: () => <Loading>Loading guided demo</Loading>,
+});
 const Portfolio = dynamic(() => import('./portfolio'), {
   loading: () => <Loading>Loading portfolio</Loading>,
 });
@@ -171,7 +174,7 @@ function Workbench({ children }) {
     setProgress(null);
     setLoadError('');
   }
-  function navigate(name, privateView = false, destination) {
+  function navigate(name, privateView = false, destination, preview) {
     cancel();
     setWorkspace(privateView);
     const hash =
@@ -186,7 +189,12 @@ function Workbench({ children }) {
       window.history.replaceState(window.history.state, '', location.pathname + location.search + hash);
     setTab(name);
     setSearch(false);
-    if (name === 'Studio' && !market) load(defaultMarket, true);
+    if (preview) {
+      const { candles, inputSha256 } = preview.data;
+      setMarket({ ...defaultMarket, candles, inputSha256, history: demoHistory, partial: false });
+      setDataChanged(false);
+      restoreRules(preview);
+    } else if (name === 'Studio' && !market) load(defaultMarket, true);
     window.scrollTo(0, 0);
   }
   function choose() {
@@ -227,6 +235,13 @@ function Workbench({ children }) {
     return () => window.removeEventListener('keydown', shortcut);
   }, [tab, market]);
 
+  function restoreRules({ strategy, timeframe }) {
+    setSource(JSON.stringify(strategy, null, 2));
+    setIntervalSize(timeframe);
+    setRequested(true);
+    setEditorId((value) => value + 1);
+    newRun(0);
+  }
   async function load(pool, first = false, selection = history, restore) {
     controller.current?.abort();
     const request = new AbortController();
@@ -260,13 +275,8 @@ function Workbench({ children }) {
       setMarket(next);
       const original = restore?.recordedHash || (!restore?.history && restore?.benchmark?.inputSha256);
       setDataChanged(!!original && original !== data.inputSha256);
-      if (restore) {
-        setSource(JSON.stringify(restore.strategy, null, 2));
-        setIntervalSize(restore.timeframe);
-        setRequested(true);
-        setEditorId((value) => value + 1);
-      }
-      newRun(0);
+      if (restore) restoreRules(restore);
+      else newRun(0);
       setSearch(false);
       if (restore || (tab !== 'Agent' && tab !== 'Bots')) {
         setTab('Studio');
@@ -295,7 +305,8 @@ function Workbench({ children }) {
   }
   const followLink = useEffectEvent(() => {
     const match = location.hash.match(/^#demo-(5m|15m)$/);
-    if (match) {
+    if (location.hash === '#demo') navigate('Demo');
+    else if (match) {
       setTab('Studio');
       setSearch(false);
       setIntervalSize(match[1]);
@@ -331,7 +342,7 @@ function Workbench({ children }) {
   };
   return (
     <>
-      <Navigation tab={tab} choose={choose} navigate={navigate} />
+      <Navigation tab={tab === 'Demo' ? 'Studio' : tab} choose={choose} navigate={navigate} />
       <main>
         {/* Keep the plot mounted so a trip to Decisions preserves the viewport and selected fill. */}
         <div hidden={tab !== 'Studio'}>
@@ -411,7 +422,9 @@ function Workbench({ children }) {
             </div>
           </div>
         </div>
-        {tab !== 'Studio' && (
+        {tab === 'Demo' ? (
+          <GuidedDemo exit={() => navigate('Studio')} openStudio={(run) => navigate('Studio', false, '', run)} />
+        ) : tab !== 'Studio' && (
           <div className="content">
             {tab === 'Discover' && <PoolPicker {...picker} />}
             {tab === 'Traders' && <Community route={route} openStrategy={openStrategy} navigate={navigate} />}

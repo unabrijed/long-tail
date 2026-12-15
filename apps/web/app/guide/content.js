@@ -26,11 +26,13 @@ export const questions = [
     topic: 'Your first backtest',
     question: 'How do I backtest SOL/USDC in Bonsai?',
     answer: [
+      'For a guided example, open Guided demo in Studio. Select Run baseline, choose an RSI entry threshold and select Compare runs. Use Show buy on chart to check the price and fee for the last buy.',
       'Open Studio with SOL/USDC on Orca, or search by ticker, pair or pool address. If tokens share a symbol, check the mint in Market details.',
       'Choose 7D and 15m for a week of 15-minute candles. Start with RSI recovery or change the order size, exposure limit and rules in Builder.',
       'Select Run backtest. Compare net profit or loss with maximum drawdown in Performance. Open Fills and select a trade to locate it on the chart.',
       'Open Decisions to see the latest 50 signals and the conditions behind them. Change one rule and rerun over the same dates to compare results.',
     ],
+    link: { label: 'Start the guided demo', href: '/#demo' },
   },
   {
     id: 'history',

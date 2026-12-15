@@ -71,6 +71,7 @@ function Comparison({ runs }) {
         {usd.format(capital)} virtual capital · {feeBps / 100}% fee · {slippageBps / 100}% slippage per fill.
         P&amp;L includes open positions.
       </p>
+      <a href="#demo">Test a different RSI rule in the guided demo <ArrowUpRight /></a>
       <details>
         <summary>Inspect evidence</summary>
         {runs.map(({ context, lastExecution }) => (

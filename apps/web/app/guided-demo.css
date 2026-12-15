@@ -1,0 +1,51 @@
+.guided {max-width:1400px;margin:0 auto}
+.guidedTitle {margin:8px 2px 18px;align-items:flex-start}
+.guidedTitle h1 {margin:0 0 3px;font-size:clamp(22px,2.5vw,30px);letter-spacing:-.045em;font-weight:650}
+.guidedTitle p,.guided button,.guided .instructions p {font-size:13px}
+.guidedTitle button {flex:none}
+.experiment {display:grid;grid-template-columns:minmax(0,1fr) clamp(368px,31vw,424px);gap:16px}
+.experiment .chart {grid-area:1/1;min-height:clamp(525px,100svh - 310px,780px)}
+.experiment .panelHead {padding:0 14px}
+.experiment .panelHead small {font-weight:450}
+.experimentSource {flex-wrap:wrap;margin:12px 17px 8px;font-size:12px;color:var(--secondary)}
+.experiment .model {line-height:1.65;padding:12px 17px}
+.instructions {display:flex;flex-direction:column;padding:18px 22px 22px}
+.instructions .row {height:30px;font-size:13px;color:var(--accent)}
+.instructions .row button {padding:6px 0;font-size:12px}
+.instructions .row svg {width:14px}
+.stepTrack {display:flex;gap:5px;margin:9px 0 20px}
+.stepTrack i {flex:1;height:4px;border-radius:2px;background:var(--surface)}
+.stepTrack .filled {background:var(--accent)}
+.instructions h2 {font-size:21px;line-height:1.3;letter-spacing:-.035em}
+.instructions p {margin:12px 0;color:var(--secondary)}
+.instructions dl {margin:20px 0;border-block:1px solid var(--edge);padding:16px 0;font-size:13px}
+.instructions dt {font-weight:620}
+.instructions dd {margin:3px 0 14px;color:var(--secondary);line-height:1.6}
+.instructions dd:last-child {margin:0}
+.instructions table {margin:14px 0}
+.instructions :is(td,th) {padding:7px 0;font-size:13px}
+.instructions thead th:last-child {font-weight:600;color:var(--accent)}
+.instructions fieldset {margin:16px 0 8px;padding:0;border:none}
+.instructions legend {font-weight:580;font-size:13px;padding:0 0 8px}
+.instructions .switch button {flex:1;min-height:36px}
+.instructions .switch button[aria-pressed=true] {color:var(--accent);font-weight:650}
+.experimentActions {margin-top:auto;padding-top:10px;display:grid;gap:4px}
+.experimentActions button {min-height:40px}
+.guided .agentNext {font-size:13px;color:var(--accent);font-weight:600;margin:16px auto;width:fit-content}
+.agentNext span {color:var(--muted);font-weight:450;margin-inline:4px}
+@media(max-width:840px){
+  .experiment {grid-template-columns:minmax(0,1fr);gap:12px}
+  .experiment .chart {grid-area:auto;min-height:485px}
+  .instructions {padding:14px 18px 18px}
+  .stepTrack {margin:6px 0 14px}
+  .guidedTitle {margin:4px 0 12px}
+  .guidedTitle p {font-size:12px}
+  .guidedTitle button {font-size:12px;padding-inline:4px;gap:4px}
+  .agentNext span {display:none}
+}
+@media(max-width:390px){
+  .experiment .panelHead .token {display:none}
+  .experiment .panelHead button {padding-inline:0}
+  .instructions :is(td,th) {font-size:12px}
+  .experimentSource {margin-inline:10px;font-size:11px}
+}
