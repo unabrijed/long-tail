@@ -1,8 +1,10 @@
 # Bonsai
 
-**Bonsai turns “buy the dip” into a Solana strategy you can build without code, backtest on real market data and paper trade live.**
+**Trade beyond price with Bonsai. Build, backtest and paper trade Solana strategies without writing code.**
 
-Set your own entry and exit rules, inspect simulated trades on the chart and publish a strategy others can test. Bots and automatic copies use virtual funds. Where enabled, real Jupiter swaps require a separate wallet approval for each trade.
+We tested two ways to buy a dip on Orca’s SOL/USDC pool using 15-minute candles from the [CoinGecko API](https://www.coingecko.com/en/api). One rule waited for SOL to close below $56. The other waited for RSI to fall below 30. On December 5, 2026, the simulated buys came 45 minutes apart.
+
+In Studio, you can inspect each simulated trade on the chart and share your rules with other traders. Bots and automatic copies use virtual funds. Where enabled, real Jupiter swaps require a separate wallet approval for each trade.
 
 **What happens if you loosen the entry rule?** Open the [15-minute SOL/USDC backtest](https://tradebonsai.vercel.app/#demo-15m) without signing in or connecting a wallet. In **Builder**, change the first entry condition from **RSI (14) < 30** to **RSI (14) < 40** and select **Run backtest**. Open **Fills** to check a simulated trade against the chart.
 
