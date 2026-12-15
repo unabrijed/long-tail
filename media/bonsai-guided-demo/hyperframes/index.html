@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=1920, initial-scale=1">
+  <title>Bonsai — One rule changes the result</title>
+  <style>
+    @font-face { font-family: Inter; src: url('assets/inter-latin-wght-normal.woff2') format('woff2'); font-weight: 100 900; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: #0d1410; color: #f3f5ef; font-family: Inter, sans-serif; }
+    #root { position: absolute; inset: 0; background: #0d1410; overflow: hidden; }
+    .scene { position: absolute; inset: 0; padding: 86px 112px; overflow: hidden; opacity: 0; background: radial-gradient(ellipse at 78% 18%, #213b2b 0%, #0d1410 48%); }
+    .scene:after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(110deg, transparent 55%, rgba(166,229,184,.035)); }
+    #intro { opacity: 1; }
+    #edit .caption { bottom: 32px; }
+    #edit { z-index: 4; background: transparent; }
+    .brand { display: flex; align-items: center; gap: 13px; font-size: 25px; font-weight: 650; letter-spacing: -.04em; color: #d8e6da; }
+    .brand-mark { width: 34px; height: 34px; }
+    .eyebrow { margin-top: 72px; color: #a6dfb5; font-size: 21px; font-weight: 650; letter-spacing: .1em; text-transform: uppercase; }
+    h1,h2,p { margin: 0; }
+    h1 { max-width: 1300px; margin-top: 22px; font-size: 100px; line-height: .99; font-weight: 640; letter-spacing: -.075em; }
+    h2 { font-size: 66px; line-height: 1.03; letter-spacing: -.065em; font-weight: 620; }
+    .sub { margin-top: 28px; max-width: 950px; color: #b6c5b9; font-size: 29px; line-height: 1.42; letter-spacing: -.025em; }
+    .pill { display: inline-flex; align-items: center; gap: 10px; margin-top: 43px; border: 1px solid #45634e; border-radius: 999px; padding: 12px 18px; color: #c7d8cb; font-size: 19px; }
+    .dot { width: 9px; height: 9px; background: #72d895; border-radius: 50%; }
+    .split { display: grid; grid-template-columns: 1fr 1.04fr; gap: 58px; align-items: center; height: 730px; }
+    .screen { width: 100%; display: block; border: 1px solid #3b5141; border-radius: 18px; box-shadow: 0 30px 90px #0008; }
+    .market { width: 100%; }
+    .metric { margin-top: 26px; color: #a8dfb5; font-size: 112px; line-height: 1; letter-spacing: -.075em; font-weight: 650; }
+    .metric-label { margin-top: 13px; color: #ced9d0; font-size: 25px; }
+    .stats { display: flex; gap: 38px; margin-top: 48px; }
+    .stat { border-left: 2px solid #41624a; padding-left: 18px; }
+    .stat b { display:block; font-size: 34px; font-weight: 620; letter-spacing: -.05em; }
+    .stat span { display:block; margin-top: 7px; color: #9cac9f; font-size: 17px; }
+    .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; margin-top: 54px; }
+    .result { padding: 31px 34px; border: 1px solid #35483a; border-radius: 20px; background: #111c15; }
+    .result.edited { border-color: #a4d9ae; background: linear-gradient(145deg,#193021,#111c15 70%); }
+    .result .tag { color: #a6dfb5; font-size: 17px; text-transform: uppercase; letter-spacing: .1em; }
+    .result strong { display: block; margin-top: 19px; font-size: 65px; letter-spacing: -.07em; font-weight: 620; }
+    .result p { margin-top: 7px; color: #b4c1b6; font-size: 21px; }
+    .caution { position: absolute; left: 112px; bottom: 61px; color: #8c9b8f; font-size: 17px; }
+    .foot { position: absolute; right: 112px; bottom: 61px; color: #819286; font-size: 17px; }
+    .fillline { display: flex; align-items: center; gap: 18px; margin-top: 28px; font-size: 35px; letter-spacing: -.035em; }
+    .arrow { color: #9fe0b1; font-size: 28px; }
+    .fillbox { margin-top: 35px; padding: 24px 28px; border: 1px solid #3a5140; border-radius: 16px; background: #111c15; width: max-content; color: #cbd8ce; font-size: 21px; }
+    .fillbox b { color: white; }
+    .endline { margin-top: 45px; font-size: 26px; color: #b9c7bc; }
+    .caption { position: absolute; z-index: 5; left: 112px; bottom: 99px; max-width: 1270px; padding: 13px 20px; border: 1px solid #ffffff1a; border-radius: 12px; background: #0b120ee8; color: #e3ebe4; font-size: 28px; line-height: 1.3; letter-spacing: -.015em; }
+  </style>
+</head>
+<body>
+  <main id="root" data-composition-id="root" data-width="1920" data-height="1080" data-duration="82.4">
+    <section id="intro" class="scene clip" data-hold data-start="0" data-duration="5.2" data-track-index="1">
+      <div class="brand"><svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true"><path d="M6 31h28v4H6zM9 24h22v4H9zM13 17h14v4H13z" fill="#9cdeb2"/><circle cx="20" cy="9" r="5" fill="#9cdeb2"/></svg> Bonsai</div><div class="eyebrow">A guided demo · historical backtest</div><h1>One rule.<br> A different result.</h1><p class="sub">Watch a strategy change one condition, then follow the result all the way to its simulated fill.</p><div class="pill"><i class="dot"></i> Orca · SOL / USDC · Dec 1–7, 2026</div><div class="caption">I'm the Bonsai demo agent. Let's see what changes when one rule changes.</div><div class="foot" data-layout-ignore>01 / 05</div>
+    </section>
+    <section id="data" class="scene clip" data-start="5.2" data-duration="14.2" data-track-index="1">
+      <div class="split"><div><div class="brand"><svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true"><path d="M6 31h28v4H6zM9 24h22v4H9zM13 17h14v4H13z" fill="#9cdeb2"/><circle cx="20" cy="9" r="5" fill="#9cdeb2"/></svg> Bonsai</div><div class="eyebrow">Start with the same market history</div><h2>672 completed<br>15-minute candles.</h2><p class="sub">One week of Orca SOL / USDC data. Both runs use the same candles, budget, exit rule, fees and slippage.</p><div class="pill"><i class="dot"></i> Full UTC-aligned groups · historical data</div></div><img class="screen market" src="assets/screen/01-start.png"></div><div class="caption">This comparison uses one week of Orca SOL and USDC history, December first through seventh, twenty twenty-six. Both runs use the same six hundred seventy-two completed fifteen-minute candles.</div><div class="foot" data-layout-ignore>02 / 05</div>
+    </section>
+    <section id="baseline" class="scene clip" data-start="19.4" data-duration="12.9" data-track-index="1">
+      <div class="split"><div><div class="brand"><svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true"><path d="M6 31h28v4H6zM9 24h22v4H9zM13 17h14v4H13z" fill="#9cdeb2"/><circle cx="20" cy="9" r="5" fill="#9cdeb2"/></svg> Bonsai</div><div class="eyebrow">Baseline · RSI below 30</div><h2>First, run<br>the original rule.</h2><div class="metric">13</div><div class="metric-label">simulated fills</div><div class="stats"><div class="stat"><b>−$31.02</b><span>net P&amp;L</span></div><div class="stat"><b>0.314%</b><span>max drawdown</span></div></div></div><img class="screen" src="assets/screen/02-baseline.png"></div><div class="caption">The baseline buys one hundred dollars when RSI falls below thirty, with no open position. It makes thirteen simulated fills, for a net loss of thirty-one dollars and two cents.</div><div class="foot" data-layout-ignore>03 / 05</div>
+    </section>
+    <section id="edit" class="scene clip" data-start="32.3" data-duration="13.2" data-track-index="1">
+      <div class="brand"><svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true"><path d="M6 31h28v4H6zM9 24h22v4H9zM13 17h14v4H13z" fill="#9cdeb2"/><circle cx="20" cy="9" r="5" fill="#9cdeb2"/></svg> Bonsai</div><div class="eyebrow">Change one condition · rerun</div><h2 style="margin-top:20px">Raise the RSI threshold to 40.</h2><div class="caption">Now raise only that RSI threshold to forty. Keep the candle data, budget, exit rule, fees and slippage the same. The demo reruns the strategy on that identical week.</div><div class="foot" data-layout-ignore>04 / 05</div>
+    </section>
+    <section id="compare" class="scene clip" data-start="45.5" data-duration="11.4" data-track-index="1">
+      <div class="brand"><svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true"><path d="M6 31h28v4H6zM9 24h22v4H9zM13 17h14v4H13z" fill="#9cdeb2"/><circle cx="20" cy="9" r="5" fill="#9cdeb2"/></svg> Bonsai</div><div class="eyebrow">Same week · one changed rule</div><h2 style="margin-top:20px">More trades did not help.</h2><div class="compare"><article class="result"><div class="tag">RSI &lt; 30 · baseline</div><strong>−$31.02</strong><p>13 fills · 0.314% max drawdown</p></article><article class="result edited"><div class="tag">RSI &lt; 40 · edited</div><strong>−$41.10</strong><p>23 fills · 0.455% max drawdown</p></article></div><div class="caution">Historical simulation; not a forecast.</div><div class="caption">The edited rule makes twenty-three fills. Net loss becomes forty-one dollars and ten cents, and drawdown rises slightly. More trades did not help in this sample.</div><div class="foot" data-layout-ignore>Result from the captured run · 05 / 05</div>
+    </section>
+    <section id="fill" class="scene clip" data-start="56.9" data-duration="13.9" data-track-index="1">
+      <div class="split"><div><div class="brand"><svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true"><path d="M6 31h28v4H6zM9 24h22v4H9zM13 17h14v4H13z" fill="#9cdeb2"/><circle cx="20" cy="9" r="5" fill="#9cdeb2"/></svg> Bonsai</div><div class="eyebrow">Inspect the actual simulated buy</div><h2>The signal is not<br>the fill.</h2><div class="fillline"><span>RSI 37.32</span><span class="arrow">→</span><span>next open $61.44</span></div><div class="fillbox">Simulated fill <b>$61.75</b> &nbsp; · &nbsp; fee <b>$0.30</b></div><p class="sub">The signal uses the prior completed candle. The backtest fills at the next open with the configured slippage.</p></div><img class="screen" src="assets/screen/04-fill.png"></div><div class="caption">Inspect the last buy. The signal comes from the prior close, where RSI was thirty-seven point three two. The simulated fill uses the next open, then configured slippage and a thirty-cent fee.</div><div class="caution">No wallet connected. No trade placed.</div>
+    </section>
+    <section id="close" class="scene clip" data-start="70.8" data-duration="11.6" data-track-index="1">
+      <div class="split"><div><div class="brand"><svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true"><path d="M6 31h28v4H6zM9 24h22v4H9zM13 17h14v4H13z" fill="#9cdeb2"/><circle cx="20" cy="9" r="5" fill="#9cdeb2"/></svg> Bonsai</div><div class="eyebrow">Your turn</div><h2>Try another<br>threshold.</h2><p class="sub">Change one rule. Rerun the same history. Inspect every fill in Studio.</p><div class="endline">Historical simulation · virtual cash · no wallet required</div></div><img class="screen" src="assets/screen/05-studio.png"></div><div class="caption">Open the result in Studio and try another threshold. This is a historical simulation using virtual cash. No wallet is connected, and no trade is placed.</div><div class="foot" data-layout-ignore>bonsai.trade</div>
+    </section>
+    <video id="walkthrough" class="clip" src="assets/screen/walkthrough.mp4" muted playsinline data-start="34" data-duration="10.7" data-track-index="2" style="position:absolute;z-index:3;left:400px;top:340px;width:1120px;height:630px;object-fit:cover;border:1px solid #3b5141;border-radius:18px;box-shadow:0 30px 90px #0008"></video>
+    <audio id="voice-intro" class="clip" src="assets/voice/01-intro.wav" data-track-index="6" data-start="0.2" data-duration="5.1" data-volume="1.05" data-fade-in="0.08" data-fade-out="0.15"></audio>
+    <audio id="voice-data" class="clip" src="assets/voice/02-data.wav" data-track-index="6" data-start="5.35" data-duration="14" data-volume="1.05" data-fade-in="0.08" data-fade-out="0.15"></audio>
+    <audio id="voice-baseline" class="clip" src="assets/voice/03-baseline.wav" data-track-index="6" data-start="19.55" data-duration="12.7" data-volume="1.05" data-fade-in="0.08" data-fade-out="0.15"></audio>
+    <audio id="voice-edit" class="clip" src="assets/voice/04-edit.wav" data-track-index="6" data-start="32.45" data-duration="13" data-volume="1.05" data-fade-in="0.08" data-fade-out="0.15"></audio>
+    <audio id="voice-compare" class="clip" src="assets/voice/05-compare.wav" data-track-index="6" data-start="45.65" data-duration="11.2" data-volume="1.05" data-fade-in="0.08" data-fade-out="0.15"></audio>
+    <audio id="voice-fill" class="clip" src="assets/voice/06-fill.wav" data-track-index="6" data-start="57.05" data-duration="13.7" data-volume="1.05" data-fade-in="0.08" data-fade-out="0.15"></audio>
+    <audio id="voice-close" class="clip" src="assets/voice/07-close.wav" data-track-index="6" data-start="71.05" data-duration="11" data-volume="1.05" data-fade-in="0.08" data-fade-out="0.4"></audio>
+    <script src="assets/gsap.min.js"></script>
+    <script>
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({paused:true});
+      [["#intro",0,5.2],["#data",5.2,14.2],["#baseline",19.4,12.9],["#edit",32.3,13.2],["#compare",45.5,11.4],["#fill",56.9,13.9],["#close",70.8,11.6]].forEach(([sel,start,duration])=>{
+        if(sel!=="#intro") tl.fromTo(sel,{opacity:0,y:22},{opacity:1,y:0,duration:.42,ease:"power3.out"},start);
+        if(start>0) tl.to(sel,{opacity:0,duration:.32,ease:"power2.in"},start+duration-.32);
+      });
+      [[".market",5.2,14.2],["#baseline .screen",19.4,12.9],["#compare .result",45.5,11.4],["#fill .screen",56.9,13.9],["#close .screen",70.8,11.6]].forEach(([sel,start,duration])=>tl.fromTo(sel,{scale:1},{scale:1.035,duration:duration-.4,ease:"none"},start+.2));
+      tl.fromTo("#baseline .metric",{scale:.94,color:"#f3f5ef"},{scale:1,color:"#a8dfb5",duration:.55,ease:"back.out(1.7)"},20.5);
+      tl.fromTo("#compare .result.edited",{y:16,borderColor:"#35483a"},{y:0,borderColor:"#a4d9ae",duration:.6,ease:"power3.out"},49);
+      window.__timelines.root=tl;
+    </script>
+  </main>
+</body>
+</html>

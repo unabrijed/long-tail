@@ -1,0 +1,51 @@
+1
+00:00:00,200 --> 00:00:05,250
+I'm the Bonsai demo agent. Let's see what changes when one rule changes.
+
+2
+00:00:05,350 --> 00:00:12,300
+This comparison uses one week of Orca SOL and USDC history, December first through seventh, twenty twenty-six.
+
+3
+00:00:12,300 --> 00:00:19,350
+Both runs use the same six hundred seventy-two completed fifteen-minute candles.
+
+4
+00:00:19,550 --> 00:00:26,000
+The baseline buys one hundred dollars when RSI falls below thirty, with no open position.
+
+5
+00:00:26,000 --> 00:00:32,250
+It makes thirteen simulated fills, for a net loss of thirty-one dollars and two cents.
+
+6
+00:00:32,450 --> 00:00:38,900
+Now raise only that RSI threshold to forty. Keep the candle data, budget, exit rule, fees and slippage the same.
+
+7
+00:00:38,900 --> 00:00:45,450
+The demo reruns the strategy on that identical week.
+
+8
+00:00:45,650 --> 00:00:51,800
+The edited rule makes twenty-three fills. Net loss becomes forty-one dollars and ten cents,
+
+9
+00:00:51,800 --> 00:00:56,850
+and drawdown rises slightly. More trades did not help in this sample.
+
+10
+00:00:57,050 --> 00:01:04,000
+Inspect the last buy. The signal comes from the prior close, where RSI was thirty-seven point three two.
+
+11
+00:01:04,000 --> 00:01:10,750
+The simulated fill uses the next open, then configured slippage and a thirty-cent fee.
+
+12
+00:01:11,050 --> 00:01:16,500
+Open the result in Studio and try another threshold.
+
+13
+00:01:16,500 --> 00:01:22,050
+This is a historical simulation using virtual cash. No wallet is connected, and no trade is placed.

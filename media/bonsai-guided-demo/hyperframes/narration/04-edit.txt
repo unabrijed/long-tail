@@ -1,0 +1,1 @@
+Now raise only that RSI threshold to forty. Keep the candle data, budget, exit rule, fees and slippage the same. The demo reruns the strategy on that identical week.

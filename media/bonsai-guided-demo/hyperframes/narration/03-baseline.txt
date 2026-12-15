@@ -1,0 +1,1 @@
+The baseline buys one hundred dollars when RSI falls below thirty, with no open position. It makes thirteen simulated fills, for a net loss of thirty-one dollars and two cents.

@@ -1,0 +1,1 @@
+This comparison uses one week of Orca SOL and USDC history, December first through seventh, twenty twenty-six. Both runs use the same six hundred seventy-two completed fifteen-minute candles.

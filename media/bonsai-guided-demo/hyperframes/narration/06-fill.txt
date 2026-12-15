@@ -1,0 +1,1 @@
+Inspect the last buy. The signal comes from the prior close, where RSI was thirty-seven point three two. The simulated fill uses the next open, then configured slippage and a thirty-cent fee.
