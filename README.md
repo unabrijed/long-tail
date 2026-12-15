@@ -1,10 +1,14 @@
 # Bonsai
 
-**A Solana strategy studio for traders, Claude Code and Codex.** Test rules on CoinGecko candles, follow a trader, compare live paper performance and let your agent replay the evidence. Bots and automatic copies use virtual balances. A separate Jupiter swap screen uses real tokens and asks for a new wallet approval every time.
+**Bonsai turns “buy the dip” into a Solana strategy you can build without code, backtest on real market data and paper trade live.**
 
-Run the [15-minute example](https://tradebonsai.vercel.app/#demo-15m) without signing in. Sign in by email to save it in [Portfolio](https://tradebonsai.vercel.app/#portfolio), or browse [Traders](https://tradebonsai.vercel.app/#traders) to see published strategies. Try the [three example strategies](docs/strategies/README.md) on the same SOL/USDC candles. The [local workspace preview](#try-the-workspaces-locally) includes three fictional traders for testing paper copies.
+Set your own entry and exit rules, inspect simulated trades on the chart and publish a strategy others can test. Bots and automatic copies use virtual funds. Where enabled, real Jupiter swaps require a separate wallet approval for each trade.
 
-[Try the agent](https://tradebonsai.vercel.app/#agent) · [Open Studio](https://tradebonsai.vercel.app) · [Backtesting guide](https://tradebonsai.vercel.app/guide) · [Data by CoinGecko API](https://www.coingecko.com/en/api)
+**What happens if you loosen the entry rule?** Open the [15-minute SOL/USDC backtest](https://tradebonsai.vercel.app/#demo-15m) without signing in or connecting a wallet. In **Builder**, change the first entry condition from **RSI (14) < 30** to **RSI (14) < 40** and select **Run backtest**. Open **Fills** to check a simulated trade against the chart.
+
+On Orca’s SOL/USDC pool during December 1–7, 2026 UTC, the higher threshold increased fills from **13 to 23** and the net loss from **$31.02 to $41.10**. Maximum drawdown rose from **0.31% to 0.46%**. Both simulations started with $10,000, used $100 orders and assumed a 0.30% fee and 0.50% slippage per fill. These are historical simulations. Actual liquidity and execution prices can differ.
+
+[Open Studio](https://tradebonsai.vercel.app/) · [Three published strategies](https://tradebonsai.vercel.app/#trader/unabrijed) · [Example rules and results](docs/strategies/README.md) · [Try the agent](https://tradebonsai.vercel.app/#agent) · [Backtesting guide](https://tradebonsai.vercel.app/guide) · [Data by CoinGecko API](https://www.coingecko.com/en/api)
 
 ## Try the demo
 
@@ -43,17 +47,19 @@ The recorded example covers **December 1–7, 2026 UTC**. The 15-minute simulati
 
 ## How CoinGecko API is used
 
-The server calls the CoinGecko Pro REST API for Solana pool rankings, search, base-token identities, liquidity, volume and [pool OHLCV](https://docs.coingecko.com/reference/pool-ohlcv-contract-address). It pages backward through completed five-minute candles in USD, removes overlap and shares cached requests. Studio and MCP use the same engine. A full 30-day window takes about nine requests. Missing history is flagged, and a provider failure leaves the last successful run visible.
+The server calls the CoinGecko Pro REST API for Solana pool rankings, search, base-token identities, liquidity, volume and [pool OHLCV](https://docs.coingecko.com/reference/pool-ohlcv-contract-address). It pages backward through completed five-minute candles in USD, removes overlap and shares cached requests. A full 30-day window takes about nine requests. Missing history is flagged, and a provider failure leaves the last successful run visible.
+
+Studio and the MCP tools use the same backtest engine. The public comparison checks that both timeframes use the same source candles by comparing their SHA-256 hashes. The paper worker evaluates rules as new five-minute candles close. See [when simulated orders fill](#simulation-semantics).
 
 For a wallet swap the API requests [the selected pool and its token relationships](https://docs.coingecko.com/reference/pool-address). It requires the exact Solana pool, two distinct mints and integer decimal counts. A ticker match alone is never enough. A browser checks the mint accounts on Solana and asks Jupiter for a fresh executable route.
 
 ## How Solana is used
 
-Bonsai simulates a particular Solana liquidity pool using its onchain candle history. A ticker can refer to more than one mint. Check the mint and pool address in **Discover** before selecting a market. The demo binds the strategy to Orca pool `Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE`. The public demo uses no wallet, private key or trading permissions.
+Bonsai tests strategies against the onchain history of a specific Solana liquidity pool. A ticker can refer to more than one mint. Check the mint and pool address in **Discover** before selecting a market. The example uses [Orca’s SOL/USDC pool](https://www.geckoterminal.com/solana/pools/Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE). Backtests, paper bots and automatic copies never submit onchain orders. [Wallet-approved swaps](#wallet-approved-swaps) use a separate execution path.
 
 ## Long Tail hackathon
 
-This project was built during December 2026 for the [AI Agents track](https://superteam.fun/earn/listing/long-tail-ai-agents-with-coingecko-data/). The work since December 1 includes Solana discovery, the simulation engine, the visual rule builder, persistent paper bots, scoped agent credentials, the read-only MCP demo and the independent verification script.
+Bonsai is our entry in the [Trading & Financial Markets track](https://superteam.fun/earn/listing/long-tail-trading-and-financial-markets-with-coingecko-data/) of the CoinGecko API and Superteam Long Tail hackathon. Work since December 1, 2026 includes Solana pool discovery, the visual rule builder, the backtest engine, persistent paper bots, strategy publishing and paper trade copying. Claude Code and Codex can replay backtests through MCP, and the [verification script](scripts/verify-demo.mjs) independently checks the public results.
 
 ## Local setup
 
