@@ -1,8 +1,9 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { CalendarDays, Check, ChevronDown, SlidersHorizontal, X } from 'lucide-react';
+import { CalendarDays, Check, ChevronDown, Plus, Search, SlidersHorizontal, X } from 'lucide-react';
 import { earliestDate, historyWindow } from '@tailsmith/core';
+import { loadStudy } from './chart-studies';
 import { minimumBars } from './chart-data';
 import { historyLabel } from './history';
 
@@ -15,37 +16,88 @@ const groups = [
   ['equity', 'Equity'],
 ];
 
-export function IndicatorMenu({ visible, toggle, restore, result, barCount }) {
+export function IndicatorMenu({ visible, toggle, restore, result, barCount, addStudy }) {
   const [open, setOpen] = useState(false);
+  const [catalog, setCatalog] = useState(null);
+  const [query, setQuery] = useState('');
+  const [loading, setLoading] = useState('');
+  const [error, setError] = useState('');
   const box = useRef(null);
+  const pending = useRef(null);
+  useEffect(() => {
+    if (!open || catalog) return;
+    const controller = new AbortController();
+    fetch('/chart-studies.json', { signal: controller.signal })
+      .then((response) => {
+        if (!response.ok) throw Error();
+        return response.json();
+      })
+      .then(setCatalog)
+      .catch(() => {
+        if (!controller.signal.aborted) setError('Could not load studies. Reopen to retry.');
+      });
+    return () => controller.abort();
+  }, [open, catalog]);
+
+  function close() {
+    setOpen(false);
+    box.current.firstElementChild.focus();
+  }
   useEffect(() => {
     if (!open) return;
+    box.current.querySelector('input').focus({ preventScroll: true });
     function outside(event) {
       if (!box.current.contains(event.target)) setOpen(false);
     }
-    function close(event) {
+    function escape(event) {
       if (event.key === 'Escape') {
         event.stopPropagation();
-        setOpen(false);
-        box.current.firstElementChild.focus();
+        close();
       }
     }
     document.addEventListener('pointerdown', outside);
     document.addEventListener('focusin', outside);
-    document.addEventListener('keydown', close);
+    document.addEventListener('keydown', escape);
     return () => {
+      pending.current = null;
       document.removeEventListener('pointerdown', outside);
       document.removeEventListener('focusin', outside);
-      document.removeEventListener('keydown', close);
+      document.removeEventListener('keydown', escape);
     };
   }, [open]);
+
+  async function add(entry) {
+    const request = {};
+    pending.current = request;
+    setLoading(entry.id);
+    setError('');
+    try {
+      const study = await loadStudy(entry);
+      if (pending.current !== request) return;
+      addStudy(study);
+      close();
+    } catch {
+      if (pending.current === request) setError('Could not load this study. Try again.');
+    } finally {
+      if (pending.current === request) setLoading('');
+    }
+  }
+
+  const matches = (name) => name.toLowerCase().includes(query.trim().toLowerCase());
+  const fixed = groups.filter(([, label]) => matches(label));
+  const studies = catalog?.filter((item) => matches(item.name + ' ' + item.shortName));
   return (
     <div className="indicatorMenu" ref={box}>
       <button
         aria-expanded={open}
         title="Indicators and overlays"
         aria-label="Indicators"
-        onClick={() => setOpen(!open)}
+        onClick={() => {
+          setOpen(!open);
+          setLoading('');
+          setQuery('');
+          setError('');
+        }}
       >
         <SlidersHorizontal />
         <span>Indicators</span>
@@ -53,24 +105,64 @@ export function IndicatorMenu({ visible, toggle, restore, result, barCount }) {
       </button>
       {open && (
         <div className="indicatorOptions" role="group" aria-label="Indicators and overlays">
-          {groups.map(([key, label]) => {
-            const needsBars = barCount < (minimumBars[key] ?? 0);
-            const disabled = needsBars || (!result && (key === 'trades' || key === 'equity'));
-            return (
+          <div className="studySearch">
+            <Search />
+            <input
+              type="search"
+              aria-label="Search indicators"
+              placeholder="Search indicators, e.g. MACD"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+            <button aria-label="Close indicators" onClick={close}>
+              <X />
+            </button>
+          </div>
+          {error && <p role="alert">{error}</p>}
+          <div className="studyList" key={query}>
+            {!!fixed.length && <h3>Strategy &amp; results</h3>}
+            {fixed.map(([key, label]) => {
+              const needsBars = barCount < (minimumBars[key] ?? 0);
+              const disabled = needsBars || (!result && (key === 'trades' || key === 'equity'));
+              return (
+                <button
+                  key={key}
+                  aria-pressed={!disabled && visible[key]}
+                  onClick={() => toggle(key)}
+                  disabled={disabled}
+                >
+                  <i className={key} />
+                  {label}
+                  {needsBars && <small>Needs {minimumBars[key]} bars</small>}
+                  {!disabled && visible[key] && <Check />}
+                </button>
+              );
+            })}
+            {!!studies?.length && (
+              <h3>
+                Chart only · {studies.length} {studies.length === 1 ? 'study' : 'studies'}
+              </h3>
+            )}
+            {studies?.map((entry) => (
               <button
-                key={key}
-                aria-pressed={!disabled && visible[key]}
-                onClick={() => toggle(key)}
-                disabled={disabled}
+                key={entry.id}
+                disabled={!!loading}
+                onClick={() => add(entry)}
+                aria-label={'Add ' + entry.name}
               >
-                <i className={key} />
-                {label}
-                {needsBars && <small>Needs {minimumBars[key]} bars</small>}
-                {!disabled && visible[key] && <Check />}
+                <Plus />
+                <span>{entry.name}</span>
+                <small>
+                  {entry.id === loading ? 'Loading…' : entry.shortName.length <= 12 ? entry.shortName : ''}
+                </small>
               </button>
-            );
-          })}
-          <button onClick={restore}>Use strategy defaults</button>
+            ))}
+            {!catalog && !error && <p>Loading studies…</p>}
+            {!fixed.length && studies?.length === 0 && <p>No indicators found</p>}
+          </div>
+          <button className="restoreIndicators" disabled={!!loading} onClick={restore}>
+            Use strategy defaults
+          </button>
         </div>
       )}
     </div>

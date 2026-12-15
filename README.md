@@ -157,7 +157,9 @@ Use Builder to edit the order size, exposure limit and entry or exit rules. Use 
 
 Drag to pan, scroll or pinch to zoom, and hover or long-press to inspect the same candle across price, RSI and equity. Drag pane dividers to resize. **Fit** shows the entire run. **Latest** and double-click restore the recent view. With the plot focused, use the left and right arrows, +/−, Home and End. Zooming only changes the view.
 
-**Indicators** controls volume, EMA 9/21, RSI 14, simulated fills and equity. Studio keeps the chart view, indicators and pane sizes when you visit another tab and come back. Strategy edits clear previous simulation results until you run again.
+Open **Indicators** to toggle volume, EMA 9/21, RSI 14, simulated fills and equity. Search by name or abbreviation to add chart studies such as Bollinger Bands, MACD and VWAP. Use the settings icon beside a study to adjust its inputs or line colors. Add the same study again to compare periods. **Use strategy defaults** removes extra studies and restores the strategy overlays.
+
+Extra studies use [lightweight-charts-indicators](https://github.com/deepentropy/lightweight-charts-indicators) on the selected pool’s completed candles. They affect only the chart. The strategy builder, backtests and paper worker still use the shared core indicators. Studio keeps the chart view, indicators and pane sizes when you visit another tab and come back. Strategy edits clear previous simulation results until you run again.
 
 Arrows mark simulated fills. Select a marker or a row in **Fills** to inspect the candle, price, quantity, fee and realized P&L. Fills appear newest first, with up to 50 per page. The double arrows jump to the newest or oldest page.
 

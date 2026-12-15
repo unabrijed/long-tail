@@ -4,6 +4,8 @@ import { useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useSt
 import { X } from 'lucide-react';
 import { price, amount } from './pool-picker';
 import { Loading } from './loaders';
+import { calculateStudies } from './chart-studies';
+import { StudyLegend } from './study-legend';
 import { chartData } from './chart-data';
 
 const usd = (v) => v.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
@@ -43,7 +45,19 @@ function FillCard({ fill, dismiss, right }) {
   );
 }
 
-export function Plot({ plotRef, bars, identity, result, visible, thresholds, interval }) {
+const emptyStudies = [];
+
+export function Plot({
+  plotRef,
+  bars,
+  identity,
+  result,
+  visible,
+  thresholds,
+  interval,
+  studies = emptyStudies,
+  changeStudy,
+}) {
   const host = useRef(null);
   const [engine, setEngine] = useState(null);
   const [failed, setFailed] = useState(false);
@@ -52,6 +66,11 @@ export function Plot({ plotRef, bars, identity, result, visible, thresholds, int
   const [selected, setSelected] = useState(null);
   const [tops, setTops] = useState([]);
   const { data, index } = useMemo(() => chartData(bars), [bars]);
+  const calculated = useMemo(
+    () => calculateStudies(studies, data.candles, interval),
+    [studies, data, interval],
+  );
+  const extraPanes = calculated.filter((item) => item.pane);
   const fills = useMemo(() => new Map(result?.fills.map((fill) => [fill.time, fill])), [result]);
 
   useEffect(() => {
@@ -82,8 +101,18 @@ export function Plot({ plotRef, bars, identity, result, visible, thresholds, int
   }, []);
 
   useLayoutEffect(() => {
-    engine?.update({ bars, data, index, fills, result, visible, thresholds, key: identity });
-  }, [engine, bars, data, index, fills, result, visible, thresholds, identity]);
+    engine?.update({
+      bars,
+      data,
+      index,
+      fills,
+      result,
+      visible,
+      thresholds,
+      studies: calculated,
+      key: identity,
+    });
+  }, [engine, bars, data, index, fills, result, visible, thresholds, calculated, identity]);
   useImperativeHandle(plotRef, () => engine, [engine]);
 
   const at = cursor != null && bars[cursor] ? cursor : bars.length - 1;
@@ -112,8 +141,14 @@ export function Plot({ plotRef, bars, identity, result, visible, thresholds, int
         )}
         {visible.emaFast && <span className="emaFast">EMA 9 · {value(data.emaFast[at].value)}</span>}
         {visible.emaSlow && <span className="emaSlow">EMA 21 · {value(data.emaSlow[at].value)}</span>}
+        {calculated.map(
+          (item, i) => !item.pane && <StudyLegend key={i} item={item} change={changeStudy} at={at} />,
+        )}
       </div>
-      <div className="plotFrame">
+      <div
+        className="plotFrame"
+        style={extraPanes.length ? { minHeight: 285 + 108 * extraPanes.length } : undefined}
+      >
         <div
           className="plotHost"
           ref={host}
@@ -132,6 +167,12 @@ export function Plot({ plotRef, bars, identity, result, visible, thresholds, int
               <Loading>Loading chart</Loading>
             )}
           </div>
+        )}
+        {extraPanes.map(
+          (item) =>
+            tops[item.pane] > 0 && (
+              <StudyLegend key={item.pane} item={item} change={changeStudy} at={at} top={tops[item.pane]} />
+            ),
         )}
         {visible.rsi && tops[1] > 0 && (
           <div className="paneCaption rsi" style={{ top: tops[1] }}>

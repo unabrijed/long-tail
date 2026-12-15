@@ -33,9 +33,9 @@ export function chartData(bars) {
   const data = { candles: [], line: [], emaFast: [], emaSlow: [], rsi: [] };
   const index = new Map();
   const step = makeIndicators();
-  for (const [time, open, high, low, close] of bars) {
+  for (const [time, open, high, low, close, volume] of bars) {
     index.set(time, data.candles.length);
-    data.candles.push({ time, open, high, low, close });
+    data.candles.push({ time, open, high, low, close, volume });
     data.line.push({ time, value: close });
     const values = step(close);
     for (const key of ['emaFast', 'emaSlow', 'rsi']) {

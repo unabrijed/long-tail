@@ -56,6 +56,7 @@ export function MarketChart({
   const panel = useRef(null);
   const plot = useRef(null);
   const [expanded, setExpanded] = useState(false);
+  const [studies, setStudies] = useState([]);
   const [overrides, setOverrides] = useState({});
   const { defaults, thresholds } = useMemo(() => strategyIndicators(strategy), [strategy]);
   const visible = useMemo(() => {
@@ -197,7 +198,11 @@ export function MarketChart({
           barCount={bars.length}
           toggle={toggle}
           result={result}
-          restore={() => setOverrides({ line: visible.line })}
+          addStudy={(study) => setStudies((list) => [...list, study])}
+          restore={() => {
+            setOverrides({ line: visible.line });
+            setStudies([]);
+          }}
         />
         <button
           className="tradesToggle"
@@ -264,6 +269,14 @@ export function MarketChart({
           visible={visible}
           result={result}
           thresholds={thresholds}
+          studies={studies}
+          changeStudy={(current, next) =>
+            setStudies((list) =>
+              next
+                ? list.map((item) => (item === current ? next : item))
+                : list.filter((item) => item !== current),
+            )
+          }
         />
       ) : (
         <p className="empty">No complete {interval} candles yet. Try a shorter interval.</p>

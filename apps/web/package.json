@@ -23,8 +23,10 @@
     "@vercel/analytics": "^1.5.0",
     "@wallet-standard/app": "1.1.1",
     "lightweight-charts": "^5.4.0",
+    "lightweight-charts-indicators": "0.29.1",
     "lucide-react": "^1.91.0",
     "next": "^16.0.0",
+    "oakscriptjs": "0.28.2",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   }

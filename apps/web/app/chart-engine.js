@@ -151,6 +151,7 @@ export function createPlot(host, { inspect, select, layout }) {
   );
   equity.priceScale().applyOptions({ scaleMargins: { top: 0.24, bottom: 0.12 } });
   const panes = chart.panes();
+  const renderers = [];
   [62, 18, 20].forEach((weight, i) => panes[i].setStretchFactor(weight));
   const markers = [candles, line].map((series) => createSeriesMarkers(series, [], { autoScale: false }));
   const guide = {
@@ -181,6 +182,7 @@ export function createPlot(host, { inspect, select, layout }) {
   function observeRows() {
     cancelAnimationFrame(frame);
     frame = requestAnimationFrame(() => {
+      observer.disconnect();
       for (const pane of panes) {
         const row = pane.getHTMLElement();
         if (row) observer.observe(row);
@@ -291,6 +293,36 @@ export function createPlot(host, { inspect, select, layout }) {
   function unpinOnDrag(event) {
     if (event.buttons && (event.movementX || event.movementY)) release();
   }
+  function updateStudies(studies, candles) {
+    // Keep pane sizes when changing inputs or refreshing history. A study owns all
+    // its series and primitives, while the chart owns the resizable pane slots.
+    const count = 3 + studies.filter(({ pane }) => pane).length;
+    while (panes.length < count) {
+      const pane = chart.addPane(true);
+      pane.setStretchFactor(24);
+      panes.push(pane);
+    }
+    while (renderers.length > studies.length) renderers.pop().clear();
+    studies.forEach(({ study, result, pane, plots }, i) => {
+      const { IndicatorRenderer, entry, inputs } = study;
+      renderers[i] ??= new IndicatorRenderer(chart, { preserveEmptyPane: true });
+      const renderer = renderers[i];
+      if (!result) return renderer.clear();
+      renderer.setPaneIndex(pane);
+      renderer.render(entry, result, candles, { inputs, plots: study.colors });
+      if (pane) {
+        // Small pools can have sub-cent ATR or MACD values. The library's default
+        // two decimal places would label every tick as zero.
+        const sample = result.plots[plots[0]?.id]?.findLast(({ value }) => Number.isFinite(value) && value);
+        if (sample && Math.abs(sample.value) < 1) {
+          const priceFormat = priceScale(Math.abs(sample.value));
+          for (const series of renderer.series()) series.applyOptions({ priceFormat });
+        }
+        panes[pane].priceScale('right').applyOptions({ scaleMargins: { top: 0.28, bottom: 0.1 } });
+      }
+    });
+    while (panes.length > count) chart.removePane(panes.pop().paneIndex());
+  }
   function update(next) {
     const { bars, data, result, visible, thresholds } = next;
     const barsChanged = bars !== previous.bars;
@@ -313,6 +345,10 @@ export function createPlot(host, { inspect, select, layout }) {
       emaFast.setData(data.emaFast);
       emaSlow.setData(data.emaSlow);
       rsi.setData(data.rsi);
+    }
+    if (next.studies !== previous.studies) {
+      updateStudies(next.studies, data.candles);
+      observeRows();
     }
     if (result !== previous.result) {
       equity.setData(result?.equity ?? []);
@@ -380,6 +416,7 @@ export function createPlot(host, { inspect, select, layout }) {
       chart.unsubscribeCrosshairMove(move);
       chart.unsubscribeClick(click);
       chart.unsubscribeDblClick(latest);
+      renderers.forEach((renderer) => renderer.clear());
       chart.remove();
     },
   };
