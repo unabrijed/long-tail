@@ -14,6 +14,18 @@ On Orca’s SOL/USDC pool during December 1–7, 2026 UTC, the higher threshold 
 
 ## Try the demo
 
+### Test one rule in two minutes
+
+After `yarn install --frozen-lockfile`, run `yarn demo` from the repository root and open the [guided demo](http://127.0.0.1:3162/#demo). You can also choose **Guided demo** in Studio. The local command builds and serves Bonsai on loopback. It uses only the CoinGecko key from the shell or root `.env` and leaves accounts, workers and swaps off. Press **Ctrl+C** to stop.
+
+1. Select **Run baseline**. Bonsai tests a $100 buy when RSI is below 30 on 672 fifteen-minute SOL/USDC bars from December 1–7, 2026 UTC. Check the fill count and net P&L.
+2. Leave **40** selected and choose **Compare runs**. The only change is the entry threshold. On the recorded week the original had **13 fills and −$31.02**. The edit had **23 fills and −$41.10**. More trades cost $10.08 in net P&L here. CoinGecko revisions can change these numbers.
+3. Select **Show buy on chart**. Match the timestamp, fill price and fee to the last simulated buy. The signal comes from the previous bar. Use **Try another threshold** to test **20**, or **Open in Studio** to edit the rules further. **Start over** resets the experiment.
+
+If the complete week is unavailable, choose **Use practice data**. Generated prices run through the same engine. They have different results and stay in the walkthrough. **Exit demo** returns to your Studio draft.
+
+### Compare intervals with an agent
+
 **In your browser**, open the [public demo](https://tradebonsai.vercel.app/#agent) and select **Run comparison**. No signup, API key or wallet is needed. The browser runs the same MCP tools as the agent. Open **Inspect evidence** for the candle hash and latest fill, or select [5m](https://tradebonsai.vercel.app/#demo-5m) or [15m](https://tradebonsai.vercel.app/#demo-15m) to inspect that run in Studio.
 
 **With an agent**, choose one command in a terminal, then start a new session in your signed-in client. The demo does not need a Bonsai credential.
